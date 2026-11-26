@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>神戸大学病院 1F 3Dナビゲーション</title>
+  <style>
+    /* ============================================================
+       案C：大学病院トラッド（ライトモード・デフォルト）
+       ============================================================ */
+    :root,
+    :root[data-theme="light"] {
+      --page-bg: #d6e9f8;
+      --panel-bg: #ffffff;
+      --panel-border: #cbd5e1;
+      --panel-shadow: 0 2px 10px rgba(27, 54, 93, 0.1);
+      --panel-radius: 8px;
+
+      --nav-header-bg: #1b365d;
+      --nav-header-text: #ffffff;
+      --nav-header-btn-bg: rgba(255, 255, 255, 0.14);
+      --nav-header-btn-border: rgba(255, 255, 255, 0.3);
+      --nav-header-btn-hover: rgba(255, 255, 255, 0.26);
+
+      --surface-subtle: #f1f5f9;
+      --surface-hover: #e2e8f0;
+      --swap-hover-bg: #e5e7eb;
+      --divider: #e2e8f0;
+      --option-bg: #ffffff;
+      --option-text: #0f172a;
+      --caret-color: #334155;
+
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+      --accent: #1b365d;
+      --accent-text: #ffffff;
+      --primary-bg: #1b365d;
+      --primary-border: #1b365d;
+      --playing-bg: #b91c1c;
+      --playing-border: #b91c1c;
+
+      --start-color: #15803d;
+      --goal-color: #b91c1c;
+      --editor-box-bg: #f8fafc;
+      --editor-box-border: #94a3b8;
+      --editor-text: #1b365d;
+
+      /* dest_* 日本語ラベル（現行と同じ丸いピル型） */
+      --label-bg: #ffffff;
+      --label-text: #1b365d;
+      --label-border: #1b365d;
+      --label-shadow: 0 2px 6px rgba(27, 54, 93, 0.18);
+      --label-start-bg: #15803d;
+      --label-start-text: #ffffff;
+      --label-start-border: #15803d;
+      --label-goal-bg: #b91c1c;
+      --label-goal-text: #ffffff;
+      --label-goal-border: #b91c1c;
+      --label-badge-bg: rgba(255, 255, 255, 0.24);
+      --label-badge-text: #ffffff;
+
+      --toast-bg: #1b365d;
+      --toast-text: #ffffff;
+      --toast-border: #1b365d;
+    }
+
+    /* ============================================================
+       案C：大学病院トラッド（ダークモード）
+       ============================================================ */
+    :root[data-theme="dark"] {
+      --page-bg: #122033;
+      --panel-bg: #172130;
+      --panel-border: #2c3e55;
+      --panel-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      --panel-radius: 8px;
+
+      --nav-header-bg: #10243f;
+      --nav-header-text: #f8fafc;
+      --nav-header-btn-bg: rgba(255, 255, 255, 0.1);
+      --nav-header-btn-border: rgba(255, 255, 255, 0.22);
+      --nav-header-btn-hover: rgba(255, 255, 255, 0.2);
+
+      --surface-subtle: #1f2d40;
+      --surface-hover: #2c3f58;
+      --swap-hover-bg: rgba(255, 255, 255, 0.12);
+      --divider: #2c3e55;
+      --option-bg: #172130;
+      --option-text: #f1f5f9;
+      --caret-color: #cbd5e1;
+
+      --text-main: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #6ea8e0;
+      --accent-text: #ffffff;
+      --primary-bg: #254e82;
+      --primary-border: #3a6aa8;
+      --playing-bg: #b91c1c;
+      --playing-border: #dc2626;
+
+      --start-color: #22a06b;
+      --goal-color: #dc4a4a;
+      --editor-box-bg: #1c293b;
+      --editor-box-border: #3e5573;
+      --editor-text: #93c5fd;
+
+      /* dest_* 日本語ラベル（ピル型・ダーク配色） */
+      --label-bg: #172130;
+      --label-text: #f1f5f9;
+      --label-border: #5a7da3;
+      --label-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      --label-start-bg: #166534;
+      --label-start-text: #ffffff;
+      --label-start-border: #22a06b;
+      --label-goal-bg: #991b1b;
+      --label-goal-text: #ffffff;
+      --label-goal-border: #dc4a4a;
+      --label-badge-bg: rgba(255, 255, 255, 0.22);
+      --label-badge-text: #ffffff;
+
+      --toast-bg: #10243f;
+      --toast-text: #f8fafc;
+      --toast-border: #3a6aa8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
+      background-color: var(--page-bg);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #canvas-container canvas {
+      touch-action: none;
+      display: block;
+    }
+
+    #label-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    body.is-editor-mode .map-label {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* 上部ルート案内UI */
+    #nav-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--panel-radius);
+      padding: 12px 14px;
+      box-shadow: var(--panel-shadow);
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .nav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--nav-header-bg);
+      color: var(--nav-header-text);
+      padding: 10px 14px;
+      margin: -12px -14px 12px -14px;
+      gap: 8px;
+    }
+
+    .nav-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: inherit;
+    }
+
+    /* 「1F」は背景・縁取りなしで「院内3Dナビ」と同じサイズ・同じ色 */
+    .floor-badge {
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--nav-header-btn-border);
+      background: var(--nav-header-btn-bg);
+      color: var(--nav-header-text);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--nav-header-btn-hover);
+    }
+
+    .route-inputs {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .select-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .select-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+
+    .select-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .select-dot.start {
+      background-color: var(--start-color);
+    }
+
+    .select-dot.goal {
+      background-color: var(--goal-color);
+    }
+
+    .select-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    select {
+      width: 100%;
+      min-width: 0;
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 7px 24px 7px 4px;
+      cursor: pointer;
+      outline: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--caret-color) 50%),
+        linear-gradient(135deg, var(--caret-color) 50%, transparent 50%);
+      background-position: calc(100% - 10px) 50%, calc(100% - 5px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    select option {
+      background: var(--option-bg);
+      color: var(--option-text);
+    }
+
+    /* 入れ替え二本矢印ボタン（背景・枠線なし、ホバー時のみ丸いグレー背景） */
+    #swap-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, transform 0.12s;
+    }
+
+    #swap-btn:hover:not(:disabled) {
+      background-color: var(--swap-hover-bg);
+    }
+
+    #swap-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    #swap-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #swap-btn svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    #route-summary {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+    }
+
+    #route-summary[hidden] {
+      display: none;
+    }
+
+    #route-distance {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 画面下部：目線カメラ操作バー ＋ 大きな2モード切替ドック */
+    #bottom-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    #bottom-controls > * {
+      pointer-events: auto;
+    }
+
+    #rail-controls {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--panel-radius);
+      padding: 12px 14px;
+      box-shadow: var(--panel-shadow);
+    }
+
+    .rail-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .rail-status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rail-status-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ステップ番号（1 / 8）：背景・縁取りなしの数字のみ */
+    #rail-step-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: none;
+      border: none;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    #rail-instruction {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #rail-remaining {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #rail-center-look-btn {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--surface-subtle);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #rail-center-look-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    #rail-progress {
+      width: 100%;
+      margin: 4px 0 10px 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .rail-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 8px;
+    }
+
+    .rail-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 11px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s, opacity 0.15s;
+    }
+
+    .rail-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    .rail-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .rail-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .rail-btn.primary {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--accent-text);
+    }
+
+    .rail-btn.primary.is-playing {
+      background: var(--playing-bg);
+      border-color: var(--playing-border);
+      color: #ffffff;
+    }
+
+    /* 操作ヒントは案内テキスト（#rail-instruction）と同じ文字色 */
+    .rail-scroll-hint {
+      margin: 8px 0 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    #mode-dock {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--panel-radius);
+      padding: 6px;
+      box-shadow: var(--panel-shadow);
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 6px;
+      padding: 11px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .mode-btn:hover:not(.is-active) {
+      background: var(--surface-hover);
+      color: var(--text-main);
+    }
+
+    .mode-btn.is-active {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--accent-text);
+    }
+
+    /* 折りたたみ式 設定・開発ツールパネル */
+    #dev-panel {
+      position: absolute;
+      bottom: 78px;
+      right: 12px;
+      width: min(300px, calc(100vw - 24px));
+      max-height: 55vh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--panel-radius);
+      box-shadow: var(--panel-shadow);
+      z-index: 23;
+      user-select: none;
+    }
+
+    #dev-panel:not([open]) {
+      width: auto;
+    }
+
+    #dev-panel summary {
+      list-style: none;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #dev-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    #dev-panel summary::after {
+      content: "▼";
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    #dev-panel[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .dev-body {
+      padding: 0 14px 12px 14px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .control-group {
+      margin-top: 10px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .control-value {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 9px;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .inline-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .small-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--surface-subtle);
+      color: var(--text-sub);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .small-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text-main);
+    }
+
+    .small-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .small-btn.accent {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--accent-text);
+    }
+
+    /* 経路接続エディタ専用UI */
+    .editor-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+    }
+
+    #editor-controls {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--editor-box-bg);
+      border: 1px solid var(--editor-box-border);
+    }
+
+    .editor-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-hover);
+      color: var(--editor-text);
+      margin-bottom: 6px;
+    }
+
+    #editor-info {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--editor-text);
+    }
+
+    #editor-hint {
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-sub);
+    }
+
+    .editor-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .editor-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot-mini {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .editor-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    #status {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--divider);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* トースト通知 */
+    #toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      max-width: calc(100vw - 40px);
+      background: var(--toast-bg);
+      border: 1px solid var(--toast-border);
+      color: var(--toast-text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 40;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+    }
+
+    /* 3D空間上の日本語ラベル（CSS2DObject：現行と同じ丸いピル型） */
+    .map-label {
+      pointer-events: auto;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--label-border);
+      background: var(--label-bg);
+      color: var(--label-text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: var(--label-shadow);
+      cursor: pointer;
+      transition: opacity 0.16s ease, transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+
+    .map-label.is-occluded {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .map-label:hover {
+      transform: scale(1.05);
+    }
+
+    .map-label.is-start {
+      background: var(--label-start-bg);
+      color: var(--label-start-text);
+      border-color: var(--label-start-border);
+    }
+
+    .map-label.is-goal {
+      background: var(--label-goal-bg);
+      color: var(--label-goal-text);
+      border-color: var(--label-goal-border);
+    }
+
+    .label-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--label-badge-bg);
+      color: var(--label-badge-text);
+    }
+
+    @media (min-width: 768px) {
+      #nav-bar {
+        left: 16px;
+        right: auto;
+        width: 390px;
+        margin: 0;
+      }
+      #dev-panel {
+        top: 16px;
+        right: 16px;
+        bottom: auto;
+        max-height: calc(100vh - 120px);
+      }
+    }
+  </style>
+
+  <!-- Three.js CDN Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 上部ナビゲーションUI -->
+  <header id="nav-bar">
+    <div class="nav-header">
+      <h1 class="nav-title">
+        院内3Dナビ
+        <span class="floor-badge">1F</span>
+      </h1>
+      <div class="header-actions">
+        <button type="button" id="theme-mode-toggle-btn" class="icon-btn" aria-pressed="false" title="ダークモードに切替">ダーク</button>
+        <button type="button" id="reset-view-btn" class="icon-btn" title="視点を初期位置に戻す">視点リセット</button>
+        <button type="button" id="copy-link-btn" class="icon-btn" title="現在のルートURLをコピー">URLコピー</button>
+      </div>
+    </div>
+
+    <div class="route-inputs">
+      <div class="select-stack">
+        <div class="select-row">
+          <span class="select-dot start"></span>
+          <span class="select-label">出発</span>
+          <select id="from-select" aria-label="出発地" disabled>
+            <option value="">読み込み中...</option>
+          </select>
+        </div>
+        <div class="select-row">
+          <span class="select-dot goal"></span>
+          <span class="select-label">目的</span>
+          <select id="to-select" aria-label="目的地" disabled>
+            <option value="">読み込み中...</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="swap-btn" aria-label="出発地と目的地を入れ替え" title="入れ替え" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+          <path d="M8.5 14V5.5" />
+          <path d="M4.5 9.5L8.5 5.5L12.5 9.5" />
+          <path d="M15.5 10V18.5" />
+          <path d="M11.5 14.5L15.5 18.5L19.5 14.5" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="route-summary" hidden>
+      <span id="route-distance"></span>
+    </div>
+  </header>
+
+  <!-- 折りたたみ設定・開発用パネル -->
+  <details id="dev-panel">
+    <summary>表示設定 / 開発ツール</summary>
+    <div class="dev-body">
+      <label class="toggle-row">
+        <span>天井・壁スライス（クリッピング）</span>
+        <input type="checkbox" id="clip-toggle" checked />
+      </label>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="clip-slider">断面高さ</label>
+          <span id="clip-value" class="control-value">--</span>
+        </div>
+        <input type="range" id="clip-slider" min="0" max="10" step="0.05" value="4.6" disabled />
+        <div class="inline-actions">
+          <button type="button" id="clip-reset-btn" class="small-btn">標準高さ（床+1.5m）に戻す</button>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span>日本語ラベル表示</span>
+        <input type="checkbox" id="label-toggle" checked />
+      </label>
+
+      <label class="toggle-row">
+        <span>デバッグ表示（dest / wp / グラフ線）</span>
+        <input type="checkbox" id="debug-toggle" />
+      </label>
+
+      <!-- 経路接続エディタ（Blenderのwp/dest同士を真上視点で接続・解除） -->
+      <div class="editor-section">
+        <label class="toggle-row">
+          <span><strong>経路接続モード（真上視点）</strong></span>
+          <input type="checkbox" id="editor-toggle" />
+        </label>
+
+        <div id="editor-controls" hidden>
+          <span class="editor-badge">真上視点固定・経路接続専用</span>
+          <div id="editor-info">選択なし</div>
+          <div id="editor-hint">2つの点を順にクリックで接続 / 接続解除（wpの追加・削除はBlender側で行います）</div>
+
+          <div class="editor-legend">
+            <span><i class="dot-mini" style="background:#ff3b30"></i>dest_*</span>
+            <span><i class="dot-mini" style="background:#34c759"></i>wp_*</span>
+            <span><i class="dot-mini" style="background:#facc15"></i>選択中</span>
+          </div>
+
+          <div class="editor-actions">
+            <button type="button" id="editor-undo-btn" class="small-btn" disabled>↩ 元に戻す</button>
+            <button type="button" id="editor-clear-sel-btn" class="small-btn" disabled>選択解除</button>
+            <button type="button" id="editor-copy-json-btn" class="small-btn accent">JSONをコピー</button>
+            <button type="button" id="editor-download-json-btn" class="small-btn">JSON保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status">初期化中...</div>
+    </div>
+  </details>
+
+  <!-- 画面下部：目線カメラ操作バー ＋ 2モード切替ボタン -->
+  <div id="bottom-controls">
+    <section id="rail-controls" aria-label="目線カメラ操作" hidden>
+      <div class="rail-status-row">
+        <div class="rail-status-left">
+          <span id="rail-step-badge">1 / 1</span>
+          <span id="rail-instruction">ルートを案内します</span>
+        </div>
+        <div class="rail-status-right">
+          <button type="button" id="rail-center-look-btn" hidden>正面を見る</button>
+          <span id="rail-remaining"></span>
+        </div>
+      </div>
+      <input type="range" id="rail-progress" min="0" max="1000" value="0" aria-label="ルート進行位置" />
+      <div class="rail-btn-row">
+        <button type="button" id="rail-prev-btn" class="rail-btn">◀ 前へ</button>
+        <button type="button" id="rail-play-btn" class="rail-btn primary">▶ 自動で進む</button>
+        <button type="button" id="rail-next-btn" class="rail-btn">次へ ▶</button>
+      </div>
+      <p class="rail-scroll-hint">画面のドラッグ / スクロールで周りを見渡せます</p>
+    </section>
+
+    <nav id="mode-dock" aria-label="視点モード切替">
+      <button type="button" id="mode-overview-btn" class="mode-btn is-active" aria-pressed="true">
+        全体マップ
+      </button>
+      <button type="button" id="mode-eye-btn" class="mode-btn" aria-pressed="false">
+        目線カメラ
+      </button>
+    </nav>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 3Dキャンバス -->
+  <div id="canvas-container"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
