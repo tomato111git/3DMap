@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>神戸大学病院 1F 3Dナビゲーション</title>
+  <title>神戸大学病院 1階 3Dナビゲーション</title>
   <style>
     /* ============================================================
        案C：大学病院トラッド（ライトモード・デフォルト）
@@ -14,21 +14,31 @@
       --panel-bg: #ffffff;
       --panel-border: #cbd5e1;
       --panel-shadow: 0 2px 10px rgba(27, 54, 93, 0.1);
-      --panel-radius: 8px;
+      --panel-radius: 12px;
 
-      --nav-header-bg: #1b365d;
-      --nav-header-text: #ffffff;
-      --nav-header-btn-bg: rgba(255, 255, 255, 0.14);
-      --nav-header-btn-border: rgba(255, 255, 255, 0.3);
-      --nav-header-btn-hover: rgba(255, 255, 255, 0.26);
+      /* ヘッダーも清潔感のある白背景 */
+      --nav-header-bg: #ffffff;
+      --nav-header-text: #1b365d;
+      --nav-header-btn-bg: transparent;
+      --nav-header-btn-border: #cbd5e1;
+      --nav-header-btn-hover: #f1f5f9;
 
+      --search-bg: #ffffff;
       --surface-subtle: #f1f5f9;
       --surface-hover: #e2e8f0;
       --swap-hover-bg: #e5e7eb;
       --divider: #e2e8f0;
-      --option-bg: #ffffff;
-      --option-text: #0f172a;
-      --caret-color: #334155;
+
+      --chip-bg: #ffffff;
+      --chip-text: #1f2937;
+      --chip-hover: #f3f4f6;
+      --chip-border: rgba(15, 23, 42, 0.08);
+      --chip-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+
+      /* 左下透明ユーティリティボタン用 */
+      --util-text: #1b365d;
+      --util-border: rgba(27, 54, 93, 0.32);
+      --util-hover-bg: rgba(27, 54, 93, 0.1);
 
       --text-main: #0f172a;
       --text-sub: #334155;
@@ -46,19 +56,9 @@
       --editor-box-border: #94a3b8;
       --editor-text: #1b365d;
 
-      /* dest_* 日本語ラベル（現行と同じ丸いピル型） */
-      --label-bg: #ffffff;
-      --label-text: #1b365d;
-      --label-border: #1b365d;
-      --label-shadow: 0 2px 6px rgba(27, 54, 93, 0.18);
-      --label-start-bg: #15803d;
-      --label-start-text: #ffffff;
-      --label-start-border: #15803d;
-      --label-goal-bg: #b91c1c;
-      --label-goal-text: #ffffff;
-      --label-goal-border: #b91c1c;
-      --label-badge-bg: rgba(255, 255, 255, 0.24);
-      --label-badge-text: #ffffff;
+      --pin-tooltip-bg: #ffffff;
+      --pin-tooltip-text: #0f172a;
+      --pin-tooltip-border: #cbd5e1;
 
       --toast-bg: #1b365d;
       --toast-text: #ffffff;
@@ -73,21 +73,29 @@
       --panel-bg: #172130;
       --panel-border: #2c3e55;
       --panel-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-      --panel-radius: 8px;
+      --panel-radius: 12px;
 
-      --nav-header-bg: #10243f;
-      --nav-header-text: #f8fafc;
-      --nav-header-btn-bg: rgba(255, 255, 255, 0.1);
-      --nav-header-btn-border: rgba(255, 255, 255, 0.22);
-      --nav-header-btn-hover: rgba(255, 255, 255, 0.2);
+      --nav-header-bg: #172130;
+      --nav-header-text: #f1f5f9;
+      --nav-header-btn-bg: transparent;
+      --nav-header-btn-border: #384e6b;
+      --nav-header-btn-hover: #25364d;
 
+      --search-bg: #1f2d40;
       --surface-subtle: #1f2d40;
       --surface-hover: #2c3f58;
       --swap-hover-bg: rgba(255, 255, 255, 0.12);
       --divider: #2c3e55;
-      --option-bg: #172130;
-      --option-text: #f1f5f9;
-      --caret-color: #cbd5e1;
+
+      --chip-bg: #1f2d40;
+      --chip-text: #f1f5f9;
+      --chip-hover: #2c3f58;
+      --chip-border: #334863;
+      --chip-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+
+      --util-text: #e2e8f0;
+      --util-border: rgba(226, 232, 240, 0.3);
+      --util-hover-bg: rgba(226, 232, 240, 0.12);
 
       --text-main: #f1f5f9;
       --text-sub: #cbd5e1;
@@ -105,19 +113,9 @@
       --editor-box-border: #3e5573;
       --editor-text: #93c5fd;
 
-      /* dest_* 日本語ラベル（ピル型・ダーク配色） */
-      --label-bg: #172130;
-      --label-text: #f1f5f9;
-      --label-border: #5a7da3;
-      --label-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-      --label-start-bg: #166534;
-      --label-start-text: #ffffff;
-      --label-start-border: #22a06b;
-      --label-goal-bg: #991b1b;
-      --label-goal-text: #ffffff;
-      --label-goal-border: #dc4a4a;
-      --label-badge-bg: rgba(255, 255, 255, 0.22);
-      --label-badge-text: #ffffff;
+      --pin-tooltip-bg: #172130;
+      --pin-tooltip-text: #f1f5f9;
+      --pin-tooltip-border: #4b6584;
 
       --toast-bg: #10243f;
       --toast-text: #f8fafc;
@@ -160,26 +158,76 @@
       z-index: 5;
     }
 
-    body.is-editor-mode .map-label {
+    body.is-editor-mode .map-pin {
       pointer-events: none;
-      opacity: 0.6;
+      opacity: 0.45;
     }
 
-    /* 上部ルート案内UI */
-    #nav-bar {
+    /* カードを隠したときに左上に残る再表示ボタン */
+    #nav-reopen-btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--panel-shadow);
+      cursor: pointer;
+      z-index: 21;
+    }
+
+    #nav-reopen-btn[hidden] {
+      display: none;
+    }
+
+    #nav-reopen-btn:hover {
+      background: var(--surface-subtle);
+    }
+
+    #nav-reopen-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* 上部ナビカード＋Googleマップ風ワンタップチップの配置ラッパー */
+    #nav-column {
       position: absolute;
       top: 12px;
       left: 12px;
       right: 12px;
       max-width: 520px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #nav-column[hidden] {
+      display: none;
+    }
+
+    #nav-column > * {
+      pointer-events: auto;
+    }
+
+    /* 上部ルート案内UI */
+    #nav-bar {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       border-radius: var(--panel-radius);
-      padding: 12px 14px;
+      padding: 12px 14px 14px 14px;
       box-shadow: var(--panel-shadow);
-      overflow: hidden;
-      z-index: 20;
     }
 
     .nav-header {
@@ -188,8 +236,8 @@
       align-items: center;
       background: var(--nav-header-bg);
       color: var(--nav-header-text);
-      padding: 10px 14px;
-      margin: -12px -14px 12px -14px;
+      padding: 0 0 10px 0;
+      margin: 0;
       gap: 8px;
     }
 
@@ -204,7 +252,6 @@
       color: inherit;
     }
 
-    /* 「1F」は背景・縁取りなしで「院内3Dナビ」と同じサイズ・同じ色 */
     .floor-badge {
       font-size: inherit;
       font-weight: inherit;
@@ -214,50 +261,317 @@
       padding: 0;
     }
 
-    .header-actions {
+    .collapse-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--nav-header-text);
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s;
+    }
+
+    .collapse-btn:hover {
+      background-color: var(--nav-header-btn-hover);
+    }
+
+    .collapse-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    /* 共通：まん丸（ピル型）検索バー・出発欄・目的欄 */
+    #search-box,
+    .route-field-box {
+      position: relative;
+    }
+
+    #search-box[hidden] {
+      display: none;
+    }
+
+    .pill-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--search-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 0 10px 0 14px;
+      transition: border-color 0.14s;
+    }
+
+    .pill-input-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .search-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .pill-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 0;
+      outline: none;
+    }
+
+    .pill-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .pill-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+    }
+
+    .input-clear-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .input-clear-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-main);
+    }
+
+    .input-clear-btn[hidden] {
+      display: none;
+    }
+
+    /* 検索候補ドロップダウン（初期検索・出発・目的共通） */
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      max-height: 230px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      z-index: 35;
+    }
+
+    .search-dropdown[hidden] {
+      display: none;
+    }
+
+    .search-result-item {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-bottom: 1px solid var(--divider);
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      text-align: left;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .search-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-result-item:hover {
+      background: var(--surface-subtle);
+    }
+
+    .search-result-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .search-result-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-nearest-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary-bg);
+      color: var(--accent-text);
+    }
+
+    .search-result-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .search-result-dist {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .search-empty {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 状態②：施設詳細カード（ラフ準拠） */
+    #place-detail {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--divider);
+    }
+
+    #place-detail[hidden] {
+      display: none;
+    }
+
+    #place-detail-name {
+      margin: 0 0 8px 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .place-detail-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .place-detail-row {
       display: flex;
       gap: 6px;
     }
 
-    .icon-btn {
-      appearance: none;
-      border: 1px solid var(--nav-header-btn-border);
-      background: var(--nav-header-btn-bg);
-      color: var(--nav-header-text);
-      border-radius: 6px;
-      padding: 4px 9px;
-      font-size: 12px;
+    .place-detail-key {
+      color: var(--text-main);
       font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
     }
 
-    .icon-btn:hover {
-      background: var(--nav-header-btn-hover);
+    .place-detail-val {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    #start-route-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-bg);
+      color: var(--accent-text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.14s, transform 0.1s;
+    }
+
+    #start-route-btn:hover {
+      opacity: 0.92;
+    }
+
+    #start-route-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 状態③：出発・目的の2本検索モード */
+    #route-panel[hidden] {
+      display: none;
+    }
+
+    .route-panel-top {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    #route-back-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #route-back-btn:hover {
+      text-decoration: underline;
     }
 
     .route-inputs {
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
 
-    .select-stack {
+    .route-input-stack {
       display: flex;
       flex-direction: column;
       gap: 8px;
       min-width: 0;
-    }
-
-    .select-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 4px 10px;
     }
 
     .select-dot {
@@ -275,7 +589,7 @@
       background-color: var(--goal-color);
     }
 
-    .select-label {
+    .field-prefix {
       font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
@@ -283,31 +597,7 @@
       flex-shrink: 0;
     }
 
-    select {
-      width: 100%;
-      min-width: 0;
-      appearance: none;
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      font-size: 15px;
-      font-weight: 700;
-      padding: 7px 24px 7px 4px;
-      cursor: pointer;
-      outline: none;
-      background-image: linear-gradient(45deg, transparent 50%, var(--caret-color) 50%),
-        linear-gradient(135deg, var(--caret-color) 50%, transparent 50%);
-      background-position: calc(100% - 10px) 50%, calc(100% - 5px) 50%;
-      background-size: 5px 5px, 5px 5px;
-      background-repeat: no-repeat;
-    }
-
-    select option {
-      background: var(--option-bg);
-      color: var(--option-text);
-    }
-
-    /* 入れ替え二本矢印ボタン（背景・枠線なし、ホバー時のみ丸いグレー背景） */
+    /* 入れ替え二本矢印ボタン（縦幅広め・背景枠線なし・ホバー時のみ丸グレー） */
     #swap-btn {
       width: 44px;
       height: 44px;
@@ -337,8 +627,8 @@
     }
 
     #swap-btn svg {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 32px;
       display: block;
     }
 
@@ -359,6 +649,176 @@
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
+    }
+
+    /* ルート案内中の3Dピン誤タップ防止用 確認バー */
+    #pin-confirm-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #pin-confirm-bar[hidden] {
+      display: none;
+    }
+
+    .pin-confirm-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    #pin-confirm-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    #pin-confirm-cancel-btn {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #pin-confirm-cancel-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-main);
+    }
+
+    .pin-confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .pin-confirm-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.14s;
+    }
+
+    .pin-confirm-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .pin-confirm-btn.primary {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--accent-text);
+    }
+
+    .pin-confirm-btn.primary:hover {
+      opacity: 0.92;
+    }
+
+    /* Googleマップ風 ワンタップ検索チップ */
+    #quick-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 6px 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    #quick-chips[hidden] {
+      display: none;
+    }
+
+    #quick-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: var(--chip-shadow);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s, transform 0.1s;
+    }
+
+    .quick-chip:hover {
+      background: var(--chip-hover);
+    }
+
+    .quick-chip:active {
+      transform: scale(0.96);
+    }
+
+    .quick-chip svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* 画面左下：透明背景の小さなユーティリティボタン */
+    #utility-bar {
+      position: absolute;
+      bottom: 78px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 22;
+    }
+
+    .util-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--util-border);
+      color: var(--util-text);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .util-btn:hover {
+      background-color: var(--util-hover-bg);
+    }
+
+    .util-btn[hidden] {
+      display: none;
     }
 
     /* 画面下部：目線カメラ操作バー ＋ 大きな2モード切替ドック */
@@ -410,19 +870,7 @@
       flex-shrink: 0;
     }
 
-    /* ステップ番号（1 / 8）：背景・縁取りなしの数字のみ */
-    #rail-step-badge {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-      background: none;
-      border: none;
-      padding: 0;
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-
-    #rail-instruction {
+    #rail-route-title {
       font-size: 13px;
       font-weight: 700;
       color: var(--text-main);
@@ -441,7 +889,7 @@
     #rail-center-look-btn {
       appearance: none;
       border: 1px solid var(--accent);
-      background: var(--surface-subtle);
+      background: var(--panel-bg);
       color: var(--accent);
       border-radius: 6px;
       padding: 3px 8px;
@@ -505,7 +953,6 @@
       color: #ffffff;
     }
 
-    /* 操作ヒントは案内テキスト（#rail-instruction）と同じ文字色 */
     .rail-scroll-hint {
       margin: 8px 0 0 0;
       font-size: 11px;
@@ -530,7 +977,7 @@
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-sub);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 11px 10px;
       font-size: 14px;
       font-weight: 700;
@@ -787,64 +1234,165 @@
       opacity: 1;
     }
 
-    /* 3D空間上の日本語ラベル（CSS2DObject：現行と同じ丸いピル型） */
-    .map-label {
+    /* ============================================================
+       3D空間上の丸アイコンピン
+       ※ CSS2DRenderer が transform で毎フレーム配置するため
+          .map-pin には transform の transition を絶対に入れない
+       ============================================================ */
+    .map-pin {
       pointer-events: auto;
       appearance: none;
+      position: relative;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
-      gap: 5px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      border: 1.5px solid var(--label-border);
-      background: var(--label-bg);
-      color: var(--label-text);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      box-shadow: var(--label-shadow);
+      border: none;
+      background: transparent;
+      padding: 0;
       cursor: pointer;
-      transition: opacity 0.16s ease, transform 0.15s, background 0.15s, border-color 0.15s;
+      transition: opacity 0.16s ease;
     }
 
-    .map-label.is-occluded {
+    .map-pin.is-occluded {
       opacity: 0 !important;
       pointer-events: none !important;
     }
 
-    .map-label:hover {
-      transform: scale(1.05);
+    .pin-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--pin-color, #0e7490);
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.32);
+      transition: width 0.16s ease, height 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
     }
 
-    .map-label.is-start {
-      background: var(--label-start-bg);
-      color: var(--label-start-text);
-      border-color: var(--label-start-border);
+    .pin-circle svg {
+      width: 16px;
+      height: 16px;
+      display: block;
     }
 
-    .map-label.is-goal {
-      background: var(--label-goal-bg);
-      color: var(--label-goal-text);
-      border-color: var(--label-goal-border);
+    .map-pin:hover .pin-circle {
+      transform: scale(1.12);
     }
 
-    .label-badge {
+    .pin-tail {
+      display: none;
+      width: 0;
+      height: 0;
+      margin-top: -2px;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 9px solid #ffffff;
+      filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.28));
+    }
+
+    .pin-tooltip {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--pin-tooltip-bg);
+      color: var(--pin-tooltip-text);
+      border: 1px solid var(--pin-tooltip-border);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .map-pin:hover .pin-tooltip,
+    .map-pin.is-search-hit .pin-tooltip,
+    .map-pin.is-start .pin-tooltip,
+    .map-pin.is-goal .pin-tooltip {
+      opacity: 1;
+    }
+
+    .pin-role {
       font-size: 10px;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 999px;
-      background: var(--label-badge-bg);
-      color: var(--label-badge-text);
+      color: #ffffff;
+    }
+
+    .pin-role[hidden] {
+      display: none;
+    }
+
+    .map-pin.is-search-hit {
+      z-index: 12;
+    }
+
+    .map-pin.is-search-hit .pin-circle {
+      width: 36px;
+      height: 36px;
+      border-width: 3px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.4);
+    }
+
+    .map-pin.is-search-hit .pin-circle svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .map-pin.is-search-hit .pin-tail {
+      display: block;
+    }
+
+    .map-pin.is-start .pin-circle {
+      width: 34px;
+      height: 34px;
+      background-color: var(--start-color);
+    }
+
+    .map-pin.is-start .pin-role {
+      background-color: var(--start-color);
+    }
+
+    .map-pin.is-start .pin-tail {
+      display: block;
+    }
+
+    .map-pin.is-goal .pin-circle {
+      width: 34px;
+      height: 34px;
+      background-color: var(--goal-color);
+    }
+
+    .map-pin.is-goal .pin-role {
+      background-color: var(--goal-color);
+    }
+
+    .map-pin.is-goal .pin-tail {
+      display: block;
     }
 
     @media (min-width: 768px) {
-      #nav-bar {
+      #nav-column {
         left: 16px;
         right: auto;
         width: 390px;
         margin: 0;
+      }
+      #nav-reopen-btn {
+        top: 16px;
+        left: 16px;
       }
       #dev-panel {
         top: 16px;
@@ -852,66 +1400,219 @@
         bottom: auto;
         max-height: calc(100vh - 120px);
       }
+      #utility-bar {
+        bottom: 16px;
+        left: 16px;
+      }
     }
   </style>
 
-  <!-- Three.js CDN Import Map -->
+  <!-- Three.js & Fuse.js CDN Import Map -->
   <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "fuse.js": "https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.mjs"
       }
     }
   </script>
 </head>
 <body>
-  <!-- 上部ナビゲーションUI -->
-  <header id="nav-bar">
-    <div class="nav-header">
-      <h1 class="nav-title">
-        院内3Dナビ
-        <span class="floor-badge">1F</span>
-      </h1>
-      <div class="header-actions">
-        <button type="button" id="theme-mode-toggle-btn" class="icon-btn" aria-pressed="false" title="ダークモードに切替">ダーク</button>
-        <button type="button" id="reset-view-btn" class="icon-btn" title="視点を初期位置に戻す">視点リセット</button>
-        <button type="button" id="copy-link-btn" class="icon-btn" title="現在のルートURLをコピー">URLコピー</button>
-      </div>
-    </div>
+  <!-- カード非表示時の再表示ボタン -->
+  <button type="button" id="nav-reopen-btn" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+    <span>検索を開く</span>
+  </button>
 
-    <div class="route-inputs">
-      <div class="select-stack">
-        <div class="select-row">
-          <span class="select-dot start"></span>
-          <span class="select-label">出発</span>
-          <select id="from-select" aria-label="出発地" disabled>
-            <option value="">読み込み中...</option>
-          </select>
-        </div>
-        <div class="select-row">
-          <span class="select-dot goal"></span>
-          <span class="select-label">目的</span>
-          <select id="to-select" aria-label="目的地" disabled>
-            <option value="">読み込み中...</option>
-          </select>
-        </div>
+  <!-- 上部ナビゲーションUI＋ワンタップ検索チップ -->
+  <div id="nav-column">
+    <header id="nav-bar">
+      <div class="nav-header">
+        <h1 class="nav-title">
+          院内3Dナビ
+          <span class="floor-badge">1階</span>
+        </h1>
+        <button type="button" id="nav-collapse-btn" class="collapse-btn" aria-label="カードを閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
       </div>
 
-      <button type="button" id="swap-btn" aria-label="出発地と目的地を入れ替え" title="入れ替え" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-          <path d="M8.5 14V5.5" />
-          <path d="M4.5 9.5L8.5 5.5L12.5 9.5" />
-          <path d="M15.5 10V18.5" />
-          <path d="M11.5 14.5L15.5 18.5L19.5 14.5" />
+      <!-- 状態①・②：初期検索バー（まん丸・白背景） -->
+      <div id="search-box">
+        <div class="pill-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="pill-input"
+            placeholder="施設を検索（例: 1階 トイレ、会計）"
+            autocomplete="off"
+            aria-label="施設をフリーワード検索"
+          />
+          <button type="button" id="search-clear-btn" class="input-clear-btn" aria-label="検索語をクリア" hidden>×</button>
+        </div>
+        <div id="search-results" class="search-dropdown" role="listbox" aria-label="検索候補" hidden></div>
+      </div>
+
+      <!-- 状態②：施設詳細カード -->
+      <div id="place-detail" hidden>
+        <h2 id="place-detail-name"></h2>
+        <div class="place-detail-info">
+          <div class="place-detail-row">
+            <span class="place-detail-key">フロア：</span>
+            <span id="place-detail-floor" class="place-detail-val"></span>
+          </div>
+          <div class="place-detail-row">
+            <span class="place-detail-key">場所：</span>
+            <span id="place-detail-area" class="place-detail-val"></span>
+          </div>
+        </div>
+        <button type="button" id="start-route-btn">ルート・案内</button>
+      </div>
+
+      <!-- 状態③：ルート案内モード（出発・目的の2本検索バー） -->
+      <div id="route-panel" hidden>
+        <div class="route-panel-top">
+          <button type="button" id="route-back-btn">← 検索に戻る</button>
+        </div>
+
+        <div class="route-inputs">
+          <div class="route-input-stack">
+            <div id="from-box" class="route-field-box">
+              <div class="pill-input-wrap">
+                <span class="select-dot start"></span>
+                <span class="field-prefix">出発</span>
+                <input
+                  type="search"
+                  id="from-input"
+                  class="pill-input"
+                  placeholder="出発地を検索..."
+                  autocomplete="off"
+                  aria-label="出発地を検索"
+                  disabled
+                />
+                <button type="button" id="from-clear-btn" class="input-clear-btn" aria-label="出発地をクリア" hidden>×</button>
+              </div>
+              <div id="from-results" class="search-dropdown" role="listbox" aria-label="出発地候補" hidden></div>
+            </div>
+
+            <div id="to-box" class="route-field-box">
+              <div class="pill-input-wrap">
+                <span class="select-dot goal"></span>
+                <span class="field-prefix">目的</span>
+                <input
+                  type="search"
+                  id="to-input"
+                  class="pill-input"
+                  placeholder="目的地を検索..."
+                  autocomplete="off"
+                  aria-label="目的地を検索"
+                  disabled
+                />
+                <button type="button" id="to-clear-btn" class="input-clear-btn" aria-label="目的地をクリア" hidden>×</button>
+              </div>
+              <div id="to-results" class="search-dropdown" role="listbox" aria-label="目的地候補" hidden></div>
+            </div>
+          </div>
+
+          <button type="button" id="swap-btn" aria-label="出発地と目的地を入れ替え" title="入れ替え" disabled>
+            <svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M8.5 21V4.5" />
+              <path d="M4.5 8.5L8.5 4.5L12.5 8.5" />
+              <path d="M15.5 9V25.5" />
+              <path d="M11.5 21.5L15.5 25.5L19.5 21.5" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="route-summary" hidden>
+          <span id="route-distance"></span>
+        </div>
+
+        <!-- ルート表示中に別ピンをタップしたときの誤操作防止確認バー -->
+        <div id="pin-confirm-bar" hidden>
+          <div class="pin-confirm-top">
+            <span id="pin-confirm-name"></span>
+            <button type="button" id="pin-confirm-cancel-btn" aria-label="閉じる">×</button>
+          </div>
+          <div class="pin-confirm-actions">
+            <button type="button" id="pin-confirm-from-btn" class="pin-confirm-btn">出発地にする</button>
+            <button type="button" id="pin-confirm-to-btn" class="pin-confirm-btn primary">目的地に変更</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Googleマップ風 ワンタップ検索チップ -->
+    <nav id="quick-chips" aria-label="主要施設のワンタップ検索">
+      <button type="button" class="quick-chip" data-chip-query="トイレ">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="7.5" cy="4.5" r="2" />
+          <path d="M5.5 8h4a1 1 0 0 1 1 1v5h-1.5v6.5h-3V14H4.5V9a1 1 0 0 1 1-1z" />
+          <circle cx="16.5" cy="4.5" r="2" />
+          <path d="M14.3 8h4.4l1.3 6.5h-2v6h-3v-6h-2L14.3 8z" />
         </svg>
+        <span>トイレ</span>
       </button>
-    </div>
+      <button type="button" class="quick-chip" data-chip-query="会計">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 4l5 7 5-7" />
+          <path d="M12 11v9" />
+          <path d="M8 13.5h8" />
+          <path d="M8 17h8" />
+        </svg>
+        <span>会計</span>
+      </button>
+      <button type="button" class="quick-chip" data-chip-query="受付">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M8 10h8" />
+          <path d="M8 14h5" />
+        </svg>
+        <span>受付</span>
+      </button>
+      <button type="button" class="quick-chip" data-chip-query="エレベーター">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M9.5 10.5L12 8l2.5 2.5" />
+          <path d="M9.5 13.5L12 16l2.5-2.5" />
+        </svg>
+        <span>エレベーター</span>
+      </button>
+      <button type="button" class="quick-chip" data-chip-query="授乳室">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M6.5 19.5a5.5 5.5 0 0 1 11 0" />
+        </svg>
+        <span>授乳室</span>
+      </button>
+      <button type="button" class="quick-chip" data-chip-query="自販機">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="3" width="14" height="18" rx="2" />
+          <path d="M9 8h6" />
+          <path d="M9 12h6" />
+          <path d="M9 16.5h4" />
+        </svg>
+        <span>自販機</span>
+      </button>
+    </nav>
+  </div>
 
-    <div id="route-summary" hidden>
-      <span id="route-distance"></span>
-    </div>
-  </header>
+  <!-- 左下：透明背景の小さなユーティリティボタン -->
+  <div id="utility-bar" aria-label="表示ユーティリティ">
+    <button type="button" id="theme-mode-toggle-btn" class="util-btn" aria-pressed="false" title="ダークモードに切替">ダーク</button>
+    <button type="button" id="reset-view-btn" class="util-btn" title="視点を初期位置に戻す">視点リセット</button>
+    <button type="button" id="copy-link-btn" class="util-btn" title="現在のルートURLをコピー">URLコピー</button>
+  </div>
 
   <!-- 折りたたみ設定・開発用パネル -->
   <details id="dev-panel">
@@ -934,7 +1635,7 @@
       </div>
 
       <label class="toggle-row">
-        <span>日本語ラベル表示</span>
+        <span>施設アイコン表示</span>
         <input type="checkbox" id="label-toggle" checked />
       </label>
 
@@ -979,8 +1680,7 @@
     <section id="rail-controls" aria-label="目線カメラ操作" hidden>
       <div class="rail-status-row">
         <div class="rail-status-left">
-          <span id="rail-step-badge">1 / 1</span>
-          <span id="rail-instruction">ルートを案内します</span>
+          <span id="rail-route-title"></span>
         </div>
         <div class="rail-status-right">
           <button type="button" id="rail-center-look-btn" hidden>正面を見る</button>

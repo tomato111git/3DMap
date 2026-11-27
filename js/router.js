@@ -126,6 +126,17 @@ export function findShortestPath(graph, startId, endId) {
 export function resolveDestinationId(destinations, rawId) {
   if (!rawId) return null;
   const normalized = rawId.trim().toLowerCase();
-  const found = destinations.find((d) => d.id.toLowerCase() === normalized);
-  return found ? found.id : null;
+  const exact = destinations.find((d) => d.id.toLowerCase() === normalized);
+  if (exact) return exact.id;
+
+  // 旧形式 (?from=dest_uketukeki) から新形式 (dest_007_1f_uketukeki) への後方互換フォールバック
+  if (normalized.startsWith('dest_')) {
+    const suffix = normalized.slice('dest_'.length);
+    const bySuffix = destinations.find((d) =>
+      d.id.toLowerCase().endsWith(`_${suffix}`)
+    );
+    if (bySuffix) return bySuffix.id;
+  }
+
+  return null;
 }

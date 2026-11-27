@@ -22,7 +22,7 @@ export class RouteEditor {
     this.getMapData = options.getMapData;
     this.getNodePositions = options.getNodePositions;
     this.onGraphChanged = options.onGraphChanged;
-    this.onEditorStateChange = options.onEditorStateChange || (() => {});
+    this.onEditorStateChange = options.onEditorStateChange || (() => { });
 
     this.enabled = false;
     this.selectedNodeId = null;
@@ -101,15 +101,20 @@ export class RouteEditor {
   }
 
   /**
-   * 更新済みの map_data.json 文字列を生成する（ノード座標はBlender側を正とするためedgesのみ更新）
+   * 更新済みの map_data.json 文字列を生成する
+   * ※ 現在のGLBに存在しない古いノードを含むエッジは自動で除外する
    */
   exportJsonString() {
     const mapData = this.getMapData();
+    const nodePositions = this.getNodePositions();
+    const validEdges = (mapData.edges || []).filter(
+      ([a, b]) => nodePositions.has(a) && nodePositions.has(b)
+    );
     const output = {
       modelFile: mapData.modelFile,
       floor: mapData.floor,
       destinations: mapData.destinations,
-      edges: mapData.edges,
+      edges: validEdges,
     };
     return JSON.stringify(output, null, 2);
   }

@@ -204,6 +204,12 @@ def check_map(json_path="map_data.json"):
             warnings.append(f"destinations の '{did}' に日本語名 (name) が未設定です")
         if room_id and room_id not in glb_nodes:
             errors.append(f"destinations['{did}'] の roomId '{room_id}' が GLB 内に存在しません")
+        if not d.get("floor"):
+            warnings.append(f"destinations['{did}'] に floor（階数）が未設定です")
+        if not d.get("area"):
+            warnings.append(f"destinations['{did}'] に area（棟・エリア）が未設定です")
+        if not isinstance(d.get("keywords"), list) or len(d.get("keywords")) == 0:
+            warnings.append(f"destinations['{did}'] に検索用 keywords が未設定です")
 
     # GLBにあるのに map_data.json に未登録の dest_*
     unregistered_dests = sorted(set(glb_dests) - json_dest_ids)

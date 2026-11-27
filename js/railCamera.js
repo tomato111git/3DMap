@@ -27,9 +27,9 @@ export class RailCameraController {
     // コマ送り時の目標 u（null ならコマ送り移動中ではない）
     this.targetU = null;
 
-    // 速度設定（m/秒：院内をゆっくり歩くペース）
-    this.walkSpeed = 1.35;
-    this.stepSpeed = 2.4;
+    // 速度設定（m/秒：自動再生・コマ送りともに程よく滑らかなペース）
+    this.walkSpeed = 1.85;
+    this.stepSpeed = 3.2;
     this.lookAheadDistance = 3.0;
     // 目的地の少し手前で停止するためのマージン（m）
     this.stopBeforeGoalMeters = 1.6;
@@ -113,7 +113,9 @@ export class RailCameraController {
     this.curvePath = curvePath;
     this.totalLength = Math.max(curvePath.getLength(), 0.01);
 
+    // スタート・曲がり角・ゴールをコマ送りステップとして抽出
     const getDisplayName = (id) => destinationsById.get(id)?.name || id;
+    this.routeTitle = `${getDisplayName(pathIds[0])} → ${getDisplayName(pathIds[pathIds.length - 1])}`;
     const goalName = getDisplayName(pathIds[pathIds.length - 1]);
 
     for (let i = 0; i < pathIds.length; i++) {
@@ -543,6 +545,7 @@ export class RailCameraController {
       u: this.u,
       totalLength: this.totalLength,
       remainingMeters,
+      routeTitle: this.routeTitle || '',
       stopIndex: this.currentStopIndex,
       stopCount: this.stops.length,
       stopLabel: currentStop?.label || '',

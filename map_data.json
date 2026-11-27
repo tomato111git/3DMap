@@ -7,166 +7,378 @@
   },
   "destinations": [
     {
-      "id": "dest_uketukeki",
-      "roomId": "room_uketukeki",
+      "id": "dest_007_1f_uketukeki",
+      "roomId": "room_007_1f_uketukeki",
       "name": "受付機",
-      "category": "受付・会計"
+      "category": "受付・会計",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "受付",
+        "うけつけ",
+        "総合受付",
+        "再来受付",
+        "再来受付機",
+        "自動受付機",
+        "初診",
+        "再診",
+        "診察券",
+        "チェックイン",
+        "手続き",
+        "受付カウンター",
+        "reception",
+        "check-in"
+      ]
     },
     {
-      "id": "dest_cash_machine",
-      "roomId": "room_cash_machine",
+      "id": "dest_007_1f_cash_machine",
+      "roomId": "room_007_1f_cash_machine",
       "name": "会計機",
-      "category": "受付・会計"
+      "category": "受付・会計",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "会計",
+        "かいけい",
+        "お会計",
+        "精算",
+        "せいさん",
+        "精算機",
+        "自動精算機",
+        "支払い",
+        "しはらい",
+        "支払機",
+        "お金",
+        "料金",
+        "診療費",
+        "領収書",
+        "payment",
+        "cashier"
+      ]
     },
     {
-      "id": "dest_elevator1",
-      "roomId": "room_elevator1",
+      "id": "dest_007_1f_elevator1",
+      "roomId": "room_007_1f_elevator1",
       "name": "エレベーター1",
-      "category": "移動"
+      "category": "移動",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "エレベーター",
+        "えれべーたー",
+        "エレベータ",
+        "EV",
+        "昇降機",
+        "上の階",
+        "上階",
+        "移動",
+        "2階へ",
+        "病棟へ",
+        "車椅子移動",
+        "ベビーカー",
+        "elevator",
+        "lift"
+      ]
     },
     {
-      "id": "dest_vending_machine",
-      "roomId": "room_vending_machine",
+      "id": "dest_007_1f_vending_machine",
+      "roomId": "room_007_1f_vending_machine",
       "name": "自動販売機",
-      "category": "設備"
+      "category": "設備",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "自販機",
+        "じはんき",
+        "じどうはんばいき",
+        "飲み物",
+        "のみもの",
+        "飲料",
+        "ドリンク",
+        "お茶",
+        "おちゃ",
+        "水",
+        "みず",
+        "コーヒー",
+        "ジュース",
+        "水分補給",
+        "vending machine",
+        "drink"
+      ]
     },
     {
-      "id": "dest_stair1",
-      "roomId": "room_stair1",
+      "id": "dest_007_1f_stair1",
+      "roomId": "room_007_1f_stair1",
       "name": "階段",
-      "category": "移動"
+      "category": "移動",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "かいだん",
+        "カイダン",
+        "ステップ",
+        "上の階",
+        "上階",
+        "2階へ",
+        "上がる",
+        "下りる",
+        "徒歩",
+        "移動",
+        "非常階段",
+        "stairs",
+        "staircase"
+      ]
     },
     {
-      "id": "dest_entrance",
-      "roomId": "room_entrance",
+      "id": "dest_007_1f_entrance",
+      "roomId": "room_007_1f_entrance",
       "name": "正面玄関",
-      "category": "玄関"
+      "category": "玄関",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "玄関",
+        "げんかん",
+        "入口",
+        "いりぐち",
+        "入り口",
+        "出口",
+        "でぐち",
+        "正面入口",
+        "メインエントランス",
+        "エントランス",
+        "外に出る",
+        "帰る",
+        "タクシー乗り場",
+        "バス停方面",
+        "entrance",
+        "exit"
+      ]
+    },
+    {
+      "id": "dest_007_1f_nursing_room",
+      "roomId": "room_007_1f_nursing_room",
+      "name": "授乳室",
+      "category": "設備",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "じゅにゅうしつ",
+        "授乳",
+        "じゅにゅう",
+        "赤ちゃん",
+        "あかちゃん",
+        "ベビー",
+        "ベビールーム",
+        "おむつ",
+        "オムツ",
+        "おむつ替え",
+        "おむつ交換",
+        "ミルク",
+        "調乳",
+        "乳児",
+        "nursing room",
+        "baby"
+      ]
+    },
+    {
+      "id": "dest_007_1f_toilet_family",
+      "roomId": "room_007_1f_toilet_family",
+      "name": "多目的トイレ",
+      "category": "トイレ",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "トイレ",
+        "といれ",
+        "お手洗い",
+        "おてあらい",
+        "化粧室",
+        "けしょうしつ",
+        "便所",
+        "WC",
+        "多機能トイレ",
+        "だれでもトイレ",
+        "車椅子トイレ",
+        "くるまいす",
+        "バリアフリー",
+        "オストメイト",
+        "おむつ替え",
+        "toilet",
+        "restroom"
+      ]
+    },
+    {
+      "id": "dest_007_1f_toilet_men",
+      "roomId": "room_007_1f_toilet_men",
+      "name": "男性トイレ",
+      "category": "トイレ",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "トイレ",
+        "といれ",
+        "お手洗い",
+        "おてあらい",
+        "化粧室",
+        "けしょうしつ",
+        "便所",
+        "WC",
+        "男",
+        "おとこ",
+        "男子トイレ",
+        "男性用",
+        "紳士",
+        "メンズ",
+        "toilet",
+        "restroom",
+        "men"
+      ]
+    },
+    {
+      "id": "dest_007_1f_toilet_women",
+      "roomId": "room_007_1f_toilet_women",
+      "name": "女性トイレ",
+      "category": "トイレ",
+      "floor": "1F",
+      "area": "外来診療棟",
+      "keywords": [
+        "1階",
+        "一階",
+        "1F",
+        "外来診療棟",
+        "トイレ",
+        "といれ",
+        "お手洗い",
+        "おてあらい",
+        "化粧室",
+        "けしょうしつ",
+        "便所",
+        "WC",
+        "女",
+        "おんな",
+        "女子トイレ",
+        "女性用",
+        "婦人",
+        "レディース",
+        "toilet",
+        "restroom",
+        "women"
+      ]
     }
   ],
   "edges": [
     [
-      "wp_01",
-      "wp_10"
+      "wp_007_1f_lobby_07",
+      "dest_007_1f_cash_machine"
     ],
     [
-      "wp_10",
-      "wp_02"
+      "wp_007_1f_lobby_07",
+      "wp_007_1f_lobby_06"
     ],
     [
-      "wp_10",
-      "dest_uketukeki"
+      "wp_007_1f_lobby_06",
+      "dest_007_1f_stair1"
     ],
     [
-      "wp_02",
-      "wp_05"
+      "wp_007_1f_lobby_03",
+      "wp_007_1f_lobby_01"
     ],
     [
-      "wp_05",
-      "wp_06"
+      "wp_007_1f_lobby_01",
+      "wp_007_1f_lobby_04"
     ],
     [
-      "wp_06",
-      "wp_07"
+      "wp_007_1f_lobby_04",
+      "wp_007_1f_way_01"
     ],
     [
-      "wp_07",
-      "wp_08"
+      "wp_007_1f_way_01",
+      "dest_007_1f_vending_machine"
     ],
     [
-      "wp_08",
-      "dest_cash_machine"
+      "dest_007_1f_vending_machine",
+      "wp_007_1f_way_02"
     ],
     [
-      "wp_06",
-      "dest_stair1"
+      "wp_007_1f_lobby_04",
+      "dest_007_1f_elevator1"
     ],
     [
-      "wp_07",
-      "dest_stair1"
+      "wp_007_1f_lobby_01",
+      "wp_007_1f_lobby_02"
     ],
     [
-      "wp_02",
-      "wp_09"
+      "wp_007_1f_lobby_02",
+      "dest_007_1f_entrance"
     ],
     [
-      "wp_09",
-      "wp_03"
+      "dest_007_1f_uketukeki",
+      "wp_007_1f_lobby_08"
     ],
     [
-      "wp_09",
-      "dest_elevator1"
+      "wp_007_1f_lobby_08",
+      "wp_007_1f_lobby_02"
     ],
     [
-      "wp_03",
-      "dest_vending_machine"
+      "wp_007_1f_lobby_03",
+      "wp_007_1f_lobby_08"
     ],
     [
-      "dest_vending_machine",
-      "wp_04"
+      "wp_007_1f_way_02",
+      "dest_007_1f_toilet_women"
     ],
     [
-      "wp_1f_lobby_07",
-      "dest_cash_machine"
+      "dest_007_1f_toilet_women",
+      "dest_007_1f_toilet_family"
     ],
     [
-      "wp_1f_lobby_07",
-      "wp_1f_lobby_06"
+      "dest_007_1f_toilet_family",
+      "dest_007_1f_nursing_room"
     ],
     [
-      "wp_1f_lobby_06",
-      "dest_stair1"
+      "dest_007_1f_nursing_room",
+      "dest_007_1f_toilet_men"
     ],
     [
-      "dest_stair1",
-      "wp_1f_lobby_05"
-    ],
-    [
-      "wp_1f_lobby_05",
-      "wp_1f_lobby_03"
-    ],
-    [
-      "wp_1f_lobby_03",
-      "wp_1f_lobby_01"
-    ],
-    [
-      "wp_1f_lobby_01",
-      "wp_1f_lobby_04"
-    ],
-    [
-      "wp_1f_lobby_04",
-      "wp_1f_way_01"
-    ],
-    [
-      "wp_1f_way_01",
-      "dest_vending_machine"
-    ],
-    [
-      "dest_vending_machine",
-      "wp_1f_way_02"
-    ],
-    [
-      "wp_1f_lobby_04",
-      "dest_elevator1"
-    ],
-    [
-      "wp_1f_lobby_01",
-      "wp_1f_lobby_02"
-    ],
-    [
-      "wp_1f_lobby_02",
-      "dest_entrance"
-    ],
-    [
-      "dest_uketukeki",
-      "wp_1f_lobby_08"
-    ],
-    [
-      "wp_1f_lobby_08",
-      "wp_1f_lobby_02"
-    ],
-    [
-      "wp_1f_lobby_03",
-      "wp_1f_lobby_08"
+      "dest_007_1f_stair1",
+      "wp_007_1f_lobby_03"
     ]
   ]
 }

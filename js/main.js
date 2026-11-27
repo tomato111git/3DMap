@@ -13,17 +13,51 @@ import {
 import { RailCameraController } from './railCamera.js';
 import { RouteEditor } from './editor.js';
 import { THEMES, DEFAULT_THEME_ID } from './themes.js';
+import { createDestinationSearcher } from './search.js';
+import { getDestinationIconSpec } from './icons.js';
 
-// DOM要素（ナビ・設定）
+// DOM要素（ナビ・検索・施設詳細・ルート検索）
 const container = document.getElementById('canvas-container');
-const fromSelect = document.getElementById('from-select');
-const toSelect = document.getElementById('to-select');
+const navColumn = document.getElementById('nav-column');
+const navCollapseBtn = document.getElementById('nav-collapse-btn');
+const navReopenBtn = document.getElementById('nav-reopen-btn');
+
+const searchBox = document.getElementById('search-box');
+const searchInput = document.getElementById('search-input');
+const searchClearBtn = document.getElementById('search-clear-btn');
+const searchResultsEl = document.getElementById('search-results');
+const quickChipsEl = document.getElementById('quick-chips');
+const quickChipBtns = Array.from(document.querySelectorAll('[data-chip-query]'));
+
+const placeDetailEl = document.getElementById('place-detail');
+const placeDetailNameEl = document.getElementById('place-detail-name');
+const placeDetailFloorEl = document.getElementById('place-detail-floor');
+const placeDetailAreaEl = document.getElementById('place-detail-area');
+const startRouteBtn = document.getElementById('start-route-btn');
+
+const routePanel = document.getElementById('route-panel');
+const routeBackBtn = document.getElementById('route-back-btn');
+const fromBox = document.getElementById('from-box');
+const fromInput = document.getElementById('from-input');
+const fromClearBtn = document.getElementById('from-clear-btn');
+const fromResultsEl = document.getElementById('from-results');
+const toBox = document.getElementById('to-box');
+const toInput = document.getElementById('to-input');
+const toClearBtn = document.getElementById('to-clear-btn');
+const toResultsEl = document.getElementById('to-results');
 const swapBtn = document.getElementById('swap-btn');
+const routeSummary = document.getElementById('route-summary');
+const routeDistanceEl = document.getElementById('route-distance');
+const pinConfirmBar = document.getElementById('pin-confirm-bar');
+const pinConfirmNameEl = document.getElementById('pin-confirm-name');
+const pinConfirmFromBtn = document.getElementById('pin-confirm-from-btn');
+const pinConfirmToBtn = document.getElementById('pin-confirm-to-btn');
+const pinConfirmCancelBtn = document.getElementById('pin-confirm-cancel-btn');
+
+// DOM要素（ユーティリティ・開発パネル）
 const resetViewBtn = document.getElementById('reset-view-btn');
 const copyLinkBtn = document.getElementById('copy-link-btn');
 const themeModeToggleBtn = document.getElementById('theme-mode-toggle-btn');
-const routeSummary = document.getElementById('route-summary');
-const routeDistanceEl = document.getElementById('route-distance');
 const clipToggle = document.getElementById('clip-toggle');
 const clipSlider = document.getElementById('clip-slider');
 const clipValueLabel = document.getElementById('clip-value');
@@ -37,8 +71,7 @@ const toastEl = document.getElementById('toast');
 const modeOverviewBtn = document.getElementById('mode-overview-btn');
 const modeEyeBtn = document.getElementById('mode-eye-btn');
 const railControlsEl = document.getElementById('rail-controls');
-const railStepBadgeEl = document.getElementById('rail-step-badge');
-const railInstructionEl = document.getElementById('rail-instruction');
+const railRouteTitleEl = document.getElementById('rail-route-title');
 const railRemainingEl = document.getElementById('rail-remaining');
 const railProgressEl = document.getElementById('rail-progress');
 const railPrevBtn = document.getElementById('rail-prev-btn');
@@ -80,9 +113,17 @@ const state = {
   goalBeacon: null,
   currentPathIds: [],
   viewMode: 'overview', // 'overview' | 'eye'
+  cardMode: 'search',   // 'search' | 'detail' | 'route'
+  inspectedDestId: '',
+  pendingPinDestId: '',
+  fromId: '',
+  toId: '',
   savedOverview: null,
   savedPreEditorCamera: null,
   themeId: DEFAULT_THEME_ID,
+  searcher: null,
+  pinnedSearchIds: new Set(),
+  cameraTransition: null,
 };
 
 let toastTimer = null;
@@ -104,7 +145,7 @@ function showToast(message, durationMs = 2400) {
 
 // 1. シーン・カメラ・レンダラー初期化
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x161a23);
+scene.background = new THREE.Color(THEMES[DEFAULT_THEME_ID].sceneBg);
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -121,7 +162,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
 
-// 3D空間上の日本語ラベル用 CSS2DRenderer
+// 3D空間上の丸アイコン用 CSS2DRenderer
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(window.innerWidth, window.innerHeight);
 labelRenderer.domElement.id = 'label-layer';
@@ -136,6 +177,53 @@ controls.enableZoom = true;
 controls.enablePan = true;
 controls.screenSpacePanning = false;
 controls.maxPolarAngle = Math.PI * 0.49;
+
+function isTouchOrMobile() {
+  return (
+    window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
+  );
+}
+
+/**
+ * スマホ（タッチ操作）ではモデルの回転・パン・ズーム感度を下げて扱いやすくする
+ */
+function applyResponsiveControlsSensitivity() {
+  if (isTouchOrMobile()) {
+    controls.rotateSpeed = 0.45;
+    controls.panSpeed = 0.58;
+    controls.zoomSpeed = 0.65;
+  } else {
+    controls.rotateSpeed = 0.85;
+    controls.panSpeed = 0.9;
+    controls.zoomSpeed = 0.95;
+  }
+}
+
+/**
+ * 画面縦横比に応じた目線カメラの視野角（FOV）を算出する
+ * 縦長スマホでは垂直FOVを広げて引きの広角画角にし、左右の壁・看板・曲がり角を広く映す
+ */
+function computeEyeModeFov() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect >= 1.0) return 60;
+  // 水平FOV 約58° を目標にしつつ、歪みが出すぎない 92° を上限にする
+  const targetHorizRad = THREE.MathUtils.degToRad(58);
+  const vertRad = 2 * Math.atan(Math.tan(targetHorizRad / 2) / aspect);
+  return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vertRad), 64, 92);
+}
+
+function computeOverviewFov() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  return aspect < 0.75 ? 52 : 45;
+}
+
+applyResponsiveControlsSensitivity();
+camera.fov = computeOverviewFov();
+camera.updateProjectionMatrix();
+
+controls.addEventListener('start', () => {
+  state.cameraTransition = null;
+});
 
 // 3. ライティング
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
@@ -167,7 +255,7 @@ debugGroup.name = 'DebugMarkers';
 debugGroup.visible = false;
 scene.add(debugGroup);
 
-// 5. クリッピング平面（下向き法線 (0, -1, 0) で高さ constant より上を非表示）
+// 5. クリッピング平面
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);
 
 function applyClippingEnabled(enabled) {
@@ -189,11 +277,9 @@ function setClipHeight(height) {
 // 6. 目線カメラコントローラー初期化
 const railCamera = new RailCameraController(camera, {
   onStateChange: (info) => {
-    railStepBadgeEl.textContent =
-      info.stopCount > 0 ? `${info.stopIndex + 1} / ${info.stopCount}` : '--';
-    railInstructionEl.textContent = info.instruction || info.stopLabel || '';
+    railRouteTitleEl.textContent = info.routeTitle || '';
     railRemainingEl.textContent =
-      info.u >= 0.995 ? '到着' : `残り約 ${Math.ceil(info.remainingMeters)} m`;
+      info.u >= 0.995 ? '到着' : `残り 約 ${Math.ceil(info.remainingMeters)} m`;
     railProgressEl.value = String(Math.round(info.u * 1000));
     railPrevBtn.disabled = !info.canPrev;
     railNextBtn.disabled = !info.canNext;
@@ -214,7 +300,7 @@ const railCamera = new RailCameraController(camera, {
   },
 });
 
-// 7. 開発用経路接続エディタ初期化（Blender配置済みのノード間を真上視点で接続・解除）
+// 7. 開発用経路接続エディタ初期化
 const routeEditor = new RouteEditor({
   scene,
   camera,
@@ -241,7 +327,6 @@ const routeEditor = new RouteEditor({
 
 /**
  * 正面玄関の少し上から1Fロビー全体を見下ろす基準ターゲットとカメラ位置を Box3 から算出
- * ※ 初期カメラ位置を微調整したい場合はここの数値を変更してください
  */
 function getOverviewFraming() {
   const {
@@ -251,17 +336,14 @@ function getOverviewFraming() {
     estimatedFloorY,
   } = state;
 
-  // 左右中心（正面玄関〜受付・待合椅子エリアが中央に収まるよう少し+Z側へオフセット）
   const focusZ = center.z + size.z * 0.045;
 
-  // カメラの注視点（1Fロビー中央の床面高さ）
   const target = new THREE.Vector3(
     min.x + size.x * 0.135,
     estimatedFloorY,
     focusZ
   );
 
-  // カメラの位置（正面玄関の少し手前・上方から見下ろす構図）
   const position = new THREE.Vector3(
     min.x - size.x * 0.05,
     estimatedFloorY + size.x * 0.155,
@@ -271,11 +353,9 @@ function getOverviewFraming() {
   return { position, target };
 }
 
-/**
- * カメラを真上からの2D平面見下ろし視点に固定する（経路接続作業用）
- */
 function enterTopDownCamera() {
   const { buildingMin: min, buildingCenter: center, buildingSize: size, estimatedFloorY } = state;
+  state.cameraTransition = null;
   state.savedPreEditorCamera = {
     position: camera.position.clone(),
     target: controls.target.clone(),
@@ -283,13 +363,11 @@ function enterTopDownCamera() {
     debugVisible: debugGroup.visible,
   };
 
-  // 正面玄関を下・館内奥を上にしたまま真上から見下ろす（-Xに極小オフセットで向きを一致させる）
   const focusX = min.x + size.x * 0.28;
   controls.target.set(focusX, estimatedFloorY, center.z);
   camera.position.set(focusX - 0.05, estimatedFloorY + Math.max(size.x * 0.65, size.z * 1.15), center.z);
   camera.updateProjectionMatrix();
 
-  // 回転を禁止し、ドラッグで2Dパン・ホイールでズームできる真上専用操作にする
   controls.enableRotate = false;
   controls.screenSpacePanning = true;
   controls.mouseButtons = {
@@ -304,9 +382,6 @@ function enterTopDownCamera() {
   controls.update();
 }
 
-/**
- * 真上専用視点から通常の3D俯瞰視点へ戻す
- */
 function exitTopDownCamera() {
   controls.enableRotate = true;
   controls.screenSpacePanning = false;
@@ -336,10 +411,11 @@ function exitTopDownCamera() {
 // 8. 全体マップモード ⇔ 目線カメラモード 切り替え
 function setViewMode(mode) {
   if (mode === state.viewMode) return;
+  state.cameraTransition = null;
 
   if (mode === 'eye') {
     if (!railCamera.hasRoute()) {
-      showToast('出発地と目的地を選択すると、目線カメラでルート案内できます');
+      showToast('出発地と目的地を設定すると、目線カメラでルート案内できます');
       return;
     }
 
@@ -352,19 +428,26 @@ function setViewMode(mode) {
       position: camera.position.clone(),
       target: controls.target.clone(),
       clipEnabled: clipToggle.checked,
+      navWasVisible: !navColumn.hidden,
     };
 
     state.viewMode = 'eye';
     controls.enabled = false;
 
-    // 目線カメラモード中はクリッピング平面を解除し、VR本来の壁・天井を表示
     applyClippingEnabled(false);
     clipToggle.disabled = true;
     clipResetBtn.disabled = true;
 
-    camera.fov = 60;
+    // 縦長スマホでは広角FOVにして視界を広げ、上カードも自動で畳んで画面を広く確保する
+    camera.fov = computeEyeModeFov();
     camera.near = 0.1;
     camera.updateProjectionMatrix();
+
+    if (window.innerWidth < 768 && !navColumn.hidden) {
+      navColumn.hidden = true;
+      navReopenBtn.hidden = false;
+      hideAllDropdowns();
+    }
 
     railCamera.enter();
 
@@ -383,7 +466,7 @@ function setViewMode(mode) {
   state.viewMode = 'overview';
   renderer.domElement.style.cursor = '';
 
-  camera.fov = 45;
+  camera.fov = computeOverviewFov();
   camera.updateProjectionMatrix();
 
   controls.enabled = true;
@@ -392,6 +475,11 @@ function setViewMode(mode) {
 
   const restoreClip = state.savedOverview ? state.savedOverview.clipEnabled : true;
   applyClippingEnabled(restoreClip);
+
+  if (state.savedOverview?.navWasVisible && navColumn.hidden) {
+    navColumn.hidden = false;
+    navReopenBtn.hidden = true;
+  }
 
   if (state.savedOverview) {
     camera.position.copy(state.savedOverview.position);
@@ -419,7 +507,6 @@ function setEditorEnabled(enabled) {
   document.body.classList.toggle('is-editor-mode', enabled);
 
   if (enabled) {
-    // 経路接続しやすいよう真上視点に固定し、クリッピングON＆デバッグ点・線を全表示
     enterTopDownCamera();
     applyClippingEnabled(true);
     debugToggle.checked = true;
@@ -432,13 +519,11 @@ function setEditorEnabled(enabled) {
   routeEditor.setEnabled(enabled);
 }
 
+// 9. テーマ管理（案C ライト／ダーク）
 function getActiveTheme() {
   return THEMES[state.themeId] || THEMES[DEFAULT_THEME_ID];
 }
 
-/**
- * 案Cのライト／ダークモードを適用する（CSS・3D背景・床面矢印・ビーコン色を一括切替）
- */
 function applyTheme(themeId, { silent = false } = {}) {
   const theme = THEMES[themeId] || THEMES[DEFAULT_THEME_ID];
   state.themeId = theme.id;
@@ -459,17 +544,12 @@ function applyTheme(themeId, { silent = false } = {}) {
     // プライベートブラウズ等で保存不可の場合は無視
   }
 
-  // ルート描画済みなら、目線カメラの現在位置を保ったまま床面矢印・ビーコンの色だけ再描画
-  if (state.graph && fromSelect.value && toSelect.value) {
-    renderRouteVisualsOnly(fromSelect.value, toSelect.value);
-  }
-
-  if (!silent) {
-    showToast(`${theme.name}に切り替えました`, 1500);
+  if (state.graph && state.fromId && state.toId) {
+    renderRouteVisualsOnly(state.fromId, state.toId);
   }
 }
 
-// 9. 床面矢印用の高精細テクスチャ生成（上方向 = 進行方向を向く矢印）
+// 10. 床面矢印ルート描画
 function createFloorArrowTexture(theme) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -479,13 +559,13 @@ function createFloorArrowTexture(theme) {
 
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(128, 22);   // 矢じり先端
-  ctx.lineTo(222, 124);  // 右翼
-  ctx.lineTo(168, 124);  // 右くびれ
-  ctx.lineTo(168, 226);  // 軸右下
-  ctx.lineTo(88, 226);   // 軸左下
-  ctx.lineTo(88, 124);   // 左くびれ
-  ctx.lineTo(34, 124);   // 左翼
+  ctx.moveTo(128, 22);
+  ctx.lineTo(222, 124);
+  ctx.lineTo(168, 124);
+  ctx.lineTo(168, 226);
+  ctx.lineTo(88, 226);
+  ctx.lineTo(88, 124);
+  ctx.lineTo(34, 124);
   ctx.closePath();
 
   ctx.shadowColor = theme.arrowShadow;
@@ -511,9 +591,6 @@ function createFloorArrowTexture(theme) {
   return texture;
 }
 
-/**
- * 廊下の曲がり角で壁にめり込まないよう、角だけ小さく丸めた CurvePath を構築する
- */
 function buildRouteCurvePath(points, filletRadius = 0.45) {
   const curvePath = new THREE.CurvePath();
   if (points.length < 2) return curvePath;
@@ -556,9 +633,6 @@ function buildRouteCurvePath(points, filletRadius = 0.45) {
   return curvePath;
 }
 
-/**
- * 曲線に沿って床に平たく敷くガイド帯メッシュを生成する
- */
 function createFloorRibbonMesh(curvePath, width, yOffset) {
   const totalLen = Math.max(curvePath.getLength(), 0.1);
   const divisions = Math.max(24, Math.ceil(totalLen * 4));
@@ -614,16 +688,11 @@ function createFloorRibbonMesh(curvePath, width, yOffset) {
   return new THREE.Mesh(geo, mat);
 }
 
-/**
- * 曲線に沿って床面に進行方向の矢印を等間隔に並べて描画する
- */
 function addFloorArrowsAlongCurve(curvePath, arrowY) {
   const totalLen = curvePath.getLength();
   if (totalLen < 0.3) return;
 
   const theme = getActiveTheme();
-
-  // 矢印の下に薄いガイド帯を敷いて俯瞰でも経路をわかりやすくする
   routeGroup.add(createFloorRibbonMesh(curvePath, 0.24, arrowY - 0.015));
 
   const arrowTexture = createFloorArrowTexture(theme);
@@ -631,7 +700,6 @@ function addFloorArrowsAlongCurve(curvePath, arrowY) {
 
   const arrowSize = theme.arrowSize;
   const arrowGeo = new THREE.PlaneGeometry(arrowSize, arrowSize);
-  // PlaneGeometry の +Y（矢印の先端）を -Z 方向に向けて床に寝かせる
   arrowGeo.rotateX(-Math.PI / 2);
 
   const arrowMat = new THREE.MeshBasicMaterial({
@@ -644,7 +712,6 @@ function addFloorArrowsAlongCurve(curvePath, arrowY) {
     polygonOffsetUnits: -2,
   });
 
-  // 出発・到着ビーコンと重ならないよう両端を少し空けて等間隔配置
   const spacing = 1.25;
   const margin = Math.min(0.65, totalLen * 0.18);
   const usableLen = Math.max(0, totalLen - margin * 2);
@@ -662,7 +729,6 @@ function addFloorArrowsAlongCurve(curvePath, arrowY) {
 
     const arrowMesh = new THREE.Mesh(arrowGeo, arrowMat);
     arrowMesh.position.set(pt.x, arrowY, pt.z);
-    // 初期の矢印先端は -Z 向きなので、atan2(-tangent.x, -tangent.z) で進行方向に向ける
     arrowMesh.rotation.y = Math.atan2(-tangent.x, -tangent.z);
     routeGroup.add(arrowMesh);
   }
@@ -738,27 +804,204 @@ function clearRouteVisuals() {
   state.currentPathIds = [];
 }
 
+// 11. 3Dピン強調・カメラピッチアウト・カード3段階ステート制御
 function updateLabelHighlights(fromId, toId) {
   for (const [id, labelObj] of state.labelObjects.entries()) {
     const el = labelObj.element;
     el.classList.remove('is-start', 'is-goal');
-    const badge = el.querySelector('.label-badge');
+    const roleEl = el.querySelector('.pin-role');
     if (id === fromId && id === toId) {
       el.classList.add('is-goal');
-      badge.textContent = '現在地';
-      badge.hidden = false;
+      roleEl.textContent = '出発・目的';
+      roleEl.hidden = false;
     } else if (id === fromId) {
       el.classList.add('is-start');
-      badge.textContent = '出発';
-      badge.hidden = false;
+      roleEl.textContent = '出発';
+      roleEl.hidden = false;
     } else if (id === toId) {
       el.classList.add('is-goal');
-      badge.textContent = '目的地';
-      badge.hidden = false;
+      roleEl.textContent = '目的地';
+      roleEl.hidden = false;
     } else {
-      badge.textContent = '';
-      badge.hidden = true;
+      roleEl.textContent = '';
+      roleEl.hidden = true;
     }
+  }
+}
+
+function setSearchPins(destIds) {
+  state.pinnedSearchIds = new Set(destIds);
+  for (const [id, labelObj] of state.labelObjects.entries()) {
+    labelObj.element.classList.toggle('is-search-hit', state.pinnedSearchIds.has(id));
+  }
+}
+
+function clearSearchPins() {
+  if (state.pinnedSearchIds.size === 0) return;
+  state.pinnedSearchIds.clear();
+  for (const labelObj of state.labelObjects.values()) {
+    labelObj.element.classList.remove('is-search-hit');
+  }
+}
+
+function frameDestinationsWithPitchOut(dests) {
+  if (!dests || dests.length === 0) return;
+  if (state.viewMode === 'eye') {
+    setViewMode('overview');
+  }
+  if (routeEditor.enabled) return;
+
+  const box = new THREE.Box3();
+  let count = 0;
+  for (const d of dests) {
+    const pos = state.nodePositions.get(d.id);
+    if (!pos) continue;
+    box.expandByPoint(pos);
+    count += 1;
+  }
+  if (count === 0) return;
+
+  if (state.fromId) {
+    const fromPos = state.nodePositions.get(state.fromId);
+    if (fromPos) box.expandByPoint(fromPos);
+  }
+
+  const target = box.getCenter(new THREE.Vector3());
+  target.y = state.estimatedFloorY;
+
+  const span = box.getSize(new THREE.Vector3());
+  const horizSpan = Math.max(span.x, span.z, 14);
+
+  const pullBackX = Math.max(22, horizSpan * 0.95);
+  const heightY = Math.max(26, horizSpan * 1.15);
+
+  const endPos = new THREE.Vector3(
+    target.x - pullBackX,
+    state.estimatedFloorY + heightY,
+    target.z
+  );
+
+  state.cameraTransition = {
+    startPos: camera.position.clone(),
+    endPos,
+    startTarget: controls.target.clone(),
+    endTarget: target,
+    elapsed: 0,
+    duration: 0.6,
+  };
+}
+
+function hideAllDropdowns() {
+  searchResultsEl.hidden = true;
+  fromResultsEl.hidden = true;
+  toResultsEl.hidden = true;
+}
+
+function hidePinConfirmBar() {
+  state.pendingPinDestId = '';
+  if (pinConfirmBar) {
+    pinConfirmBar.hidden = true;
+  }
+}
+
+/**
+ * ルート表示中に3Dピンをタップした際、誤タッチで目的地を即上書きせず確認バーを出す
+ */
+function showPinConfirmBar(dest) {
+  if (!dest || !pinConfirmBar) return;
+  state.pendingPinDestId = dest.id;
+  pinConfirmNameEl.textContent = dest.name;
+  pinConfirmBar.hidden = false;
+}
+
+/**
+ * 左上カードの3段階ステートを切り替える
+ * - 'search': 初期検索モード（検索バー1本＋ワンタップチップ）
+ * - 'detail': 施設詳細モード（検索バー＋施設名・フロア・場所＋「ルート・案内」ボタン）
+ * - 'route' : ルート検索モード（最初の検索バーを消し、出発・目的の2本検索バー）
+ */
+function setCardMode(mode) {
+  state.cardMode = mode;
+  hideAllDropdowns();
+  hidePinConfirmBar();
+
+  if (mode === 'search') {
+    searchBox.hidden = false;
+    placeDetailEl.hidden = true;
+    routePanel.hidden = true;
+    quickChipsEl.hidden = false;
+  } else if (mode === 'detail') {
+    searchBox.hidden = false;
+    placeDetailEl.hidden = false;
+    routePanel.hidden = true;
+    quickChipsEl.hidden = false;
+  } else if (mode === 'route') {
+    searchBox.hidden = true;
+    placeDetailEl.hidden = true;
+    routePanel.hidden = false;
+    quickChipsEl.hidden = true;
+  }
+}
+
+/**
+ * "1F" などの表記を表示用の "1階" 表記に変換する
+ */
+function formatFloorDisplay(floor) {
+  if (!floor) return state.mapData?.floor?.name || '1階';
+  const normalized = String(floor).trim();
+  const bMatch = /^B(\d+)F$/i.exec(normalized);
+  if (bMatch) return `地下${bMatch[1]}階`;
+  const fMatch = /^(\d+)F$/i.exec(normalized);
+  if (fMatch) return `${fMatch[1]}階`;
+  return normalized;
+}
+
+/**
+ * 状態②：指定した施設の詳細カードを開き、3Dマップ上でピン強調する
+ */
+function openPlaceDetail(dest, { pitchOut = false } = {}) {
+  if (!dest) return;
+  navColumn.hidden = false;
+  navReopenBtn.hidden = true;
+
+  state.inspectedDestId = dest.id;
+  placeDetailNameEl.textContent = dest.name;
+  placeDetailFloorEl.textContent = formatFloorDisplay(dest.floor);
+  placeDetailAreaEl.textContent = dest.area || '-';
+
+  searchInput.value = dest.name;
+  searchClearBtn.hidden = false;
+
+  setCardMode('detail');
+  setSearchPins([dest.id]);
+  if (pitchOut) {
+    frameDestinationsWithPitchOut([dest]);
+  }
+}
+
+function syncRouteInputTexts() {
+  const fromDest = state.fromId ? state.destinationsById.get(state.fromId) : null;
+  const toDest = state.toId ? state.destinationsById.get(state.toId) : null;
+  fromInput.value = fromDest ? fromDest.name : '';
+  fromClearBtn.hidden = !fromInput.value;
+  toInput.value = toDest ? toDest.name : '';
+  toClearBtn.hidden = !toInput.value;
+}
+
+/**
+ * 状態③：ルート案内モード（出発・目的の2本検索）へ移行する
+ */
+function enterRouteModeWithDestination(dest) {
+  if (dest) {
+    state.toId = dest.id;
+  }
+  clearSearchPins();
+  setCardMode('route');
+  syncRouteInputTexts();
+  updateRoute();
+
+  if (!state.fromId) {
+    fromInput.focus();
   }
 }
 
@@ -777,9 +1020,6 @@ function syncUrlParams(fromId, toId) {
   window.history.replaceState({}, '', url);
 }
 
-/**
- * 現在のルート配列から床面の矢印と出発・到着ビーコンのみを描画する（テーマ切替時にも利用）
- */
 function renderRouteVisualsOnly(fromId, toId) {
   const preservedPath = [...state.currentPathIds];
   clearRouteVisuals();
@@ -827,14 +1067,11 @@ function renderRouteVisualsOnly(fromId, toId) {
   }
 }
 
-/**
- * 出発地・目的地から最短経路を計算し、床面の矢印ルート＆目線カメラ用レールを更新する
- */
 function updateRoute() {
   clearRouteVisuals();
 
-  const fromId = fromSelect.value;
-  const toId = toSelect.value;
+  const fromId = state.fromId;
+  const toId = state.toId;
 
   updateLabelHighlights(fromId, toId);
   syncUrlParams(fromId, toId);
@@ -873,7 +1110,6 @@ function updateRoute() {
   routeDistanceEl.textContent = `距離 約 ${distRounded} m`;
   routeSummary.hidden = false;
 
-  // 目的物（room_* の中心座標）を取得し、目線カメラ到着時にその方向を向くように渡す
   const goalRoomCenter = toDest?.roomId
     ? state.roomCenters.get(toDest.roomId) || null
     : null;
@@ -888,6 +1124,7 @@ function updateRoute() {
 }
 
 function resetCameraView() {
+  state.cameraTransition = null;
   const { buildingMaxDim: maxDim } = state;
   const { position, target } = getOverviewFraming();
   controls.target.copy(target);
@@ -898,6 +1135,7 @@ function resetCameraView() {
   controls.update();
 }
 
+// 12. 3D丸アイコンピン生成＆オクルージョン判定
 function createDestinationLabels(destinations) {
   for (const dest of destinations) {
     const destPos = state.nodePositions.get(dest.id);
@@ -908,26 +1146,58 @@ function createDestinationLabels(destinations) {
       ? new THREE.Vector3(roomCenter.x, destPos.y + 1.25, roomCenter.z)
       : new THREE.Vector3(destPos.x, destPos.y + 1.25, destPos.z);
 
+    const iconSpec = getDestinationIconSpec(dest);
+
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = 'map-label';
+    el.className = 'map-pin';
     el.dataset.destId = dest.id;
+    el.setAttribute('aria-label', dest.name);
+    el.style.setProperty('--pin-color', iconSpec.color);
     el.innerHTML = `
-      <span class="label-badge" hidden></span>
-      <span class="label-text"></span>
+      <span class="pin-tooltip">
+        <span class="pin-role" hidden></span>
+        <span class="pin-name"></span>
+      </span>
+      <span class="pin-circle">${iconSpec.svg}</span>
+      <span class="pin-tail" aria-hidden="true"></span>
     `;
-    el.querySelector('.label-text').textContent = dest.name;
+    el.querySelector('.pin-name').textContent = dest.name;
+
+    // スワイプ・ドラッグ中の誤タップを防ぐため、押下位置からの移動距離を判定する
+    let pinDownX = 0;
+    let pinDownY = 0;
+    let pinDragged = false;
+
+    el.addEventListener('pointerdown', (e) => {
+      pinDownX = e.clientX;
+      pinDownY = e.clientY;
+      pinDragged = false;
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (Math.hypot(e.clientX - pinDownX, e.clientY - pinDownY) > 8) {
+        pinDragged = true;
+      }
+    });
 
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (routeEditor.enabled) return;
-      if (fromSelect.value === dest.id) return;
-      toSelect.value = dest.id;
-      if (!fromSelect.value && destinations.length > 1) {
-        const fallbackFrom = destinations.find((d) => d.id !== dest.id);
-        if (fallbackFrom) fromSelect.value = fallbackFrom.id;
+      if (pinDragged || routeEditor.enabled) return;
+      // 目線カメラモード中は周囲見渡し操作の誤タップを防ぐためピン変更を無効化
+      if (state.viewMode === 'eye') return;
+
+      // ルート案内モード中は誤タッチで目的地が勝手に変わらないよう確認バーを表示
+      if (state.cardMode === 'route') {
+        if (navColumn.hidden) {
+          navColumn.hidden = false;
+          navReopenBtn.hidden = true;
+        }
+        showPinConfirmBar(dest);
+        return;
       }
-      updateRoute();
+
+      openPlaceDetail(dest, { pitchOut: false });
     });
 
     const labelObj = new CSS2DObject(el);
@@ -935,7 +1205,6 @@ function createDestinationLabels(destinations) {
     labelGroup.add(labelObj);
     state.labelObjects.set(dest.id, labelObj);
 
-    // 視認判定（遮蔽カリング）用のプローブ座標と自オブジェクト除外セットを登録
     const probePoints = [labelPos.clone()];
     const frontProbe = new THREE.Vector3(destPos.x, destPos.y + 1.15, destPos.z);
     if (frontProbe.distanceTo(labelPos) > 0.25) {
@@ -953,7 +1222,6 @@ function createDestinationLabels(destinations) {
   }
 }
 
-// 日本語ラベルの遮蔽（オクルージョン）判定用ワークオブジェクト
 const occlusionRaycaster = new THREE.Raycaster();
 const occlusionFrustum = new THREE.Frustum();
 const occlusionProjScreenMatrix = new THREE.Matrix4();
@@ -963,10 +1231,6 @@ const lastOcclusionCamQuat = new THREE.Quaternion();
 let lastOcclusionClipKey = '';
 let occlusionElapsed = 0;
 
-/**
- * カメラから見えていない（画角外・壁や天井に遮蔽されている）日本語ラベルを非表示にする
- * @param {boolean} force - 状態変化直後に間引きを無視して即時更新するか
- */
 function updateLabelOcclusion(force = false) {
   if (!labelGroup.visible || state.labelMeta.size === 0 || state.occluderMeshes.length === 0) {
     return;
@@ -998,13 +1262,11 @@ function updateLabelOcclusion(force = false) {
   for (const meta of state.labelMeta.values()) {
     const el = meta.labelObj.element;
 
-    // 1. カメラ画角外ならレイキャストせず即非表示
     if (!occlusionFrustum.containsPoint(meta.labelObj.position)) {
       el.classList.add('is-occluded');
       continue;
     }
 
-    // 2. カメラからプローブ点へレイを飛ばし、壁・天井に遮蔽されていないか判定
     let visible = false;
     for (const pt of meta.probePoints) {
       occlusionDir.subVectors(pt, camera.position);
@@ -1023,13 +1285,8 @@ function updateLabelOcclusion(force = false) {
 
       let blocked = false;
       for (const hit of hits) {
-        // 目的地自身の room_* メッシュによる自己遮蔽は無視
         if (meta.ownMeshes.has(hit.object)) continue;
-
-        // クリッピング有効時はスライスされて非表示になっている天井・上部壁のヒットを無視
         if (clipEnabled && hit.point.y > clipPlane.constant + 0.02) continue;
-
-        // ガラスなどほぼ透明なマテリアルは遮蔽とみなさない
         const mat = Array.isArray(hit.object.material)
           ? hit.object.material[0]
           : hit.object.material;
@@ -1049,9 +1306,6 @@ function updateLabelOcclusion(force = false) {
   }
 }
 
-/**
- * デバッグ用・経路接続エディタ用のノード球体（dest_*赤・wp_*緑）と全グラフ線を再構築する
- */
 function rebuildDebugVisuals() {
   disposeGroupChildren(debugGroup);
 
@@ -1079,51 +1333,691 @@ function rebuildDebugVisuals() {
     markerMeshes.push(sphere);
   }
 
-  // 全グラフエッジ線
+  // 全グラフエッジを太めの立体バーで描画（WebGLのLineは1px固定で見えにくいためメッシュ化）
   const edges = state.mapData?.edges || [];
-  const linePositions = [];
+  const edgeGeo = new THREE.BoxGeometry(0.24, 0.06, 1);
+  const edgeMat = new THREE.MeshBasicMaterial({
+    color: 0x16a34a,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const midPt = new THREE.Vector3();
+  const targetPt = new THREE.Vector3();
+
   for (const [a, b] of edges) {
     const posA = state.nodePositions.get(a);
     const posB = state.nodePositions.get(b);
     if (!posA || !posB) continue;
-    linePositions.push(posA.x, posA.y + 0.08, posA.z);
-    linePositions.push(posB.x, posB.y + 0.08, posB.z);
-  }
 
-  if (linePositions.length > 0) {
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(linePositions, 3)
-    );
-    const lineMat = new THREE.LineBasicMaterial({
-      color: 0x4ade80,
-      transparent: true,
-      opacity: 0.85,
-    });
-    debugGroup.add(new THREE.LineSegments(lineGeo, lineMat));
+    const len = posA.distanceTo(posB);
+    if (len < 0.01) continue;
+
+    midPt.addVectors(posA, posB).multiplyScalar(0.5);
+    midPt.y += 0.08;
+    targetPt.set(posB.x, posB.y + 0.08, posB.z);
+
+    const bar = new THREE.Mesh(edgeGeo, edgeMat);
+    bar.position.copy(midPt);
+    bar.scale.set(1, 1, len);
+    bar.lookAt(targetPt);
+    debugGroup.add(bar);
   }
 
   routeEditor.setNodeMarkerMeshes(markerMeshes);
 }
 
-function populateSelects(destinations) {
-  const placeholderFrom = '<option value="">出発地を選択...</option>';
-  const placeholderTo = '<option value="">目的地を選択...</option>';
+// 13. 候補ドロップダウン共通レンダラー
+function renderCandidateList(containerEl, results, onSelect) {
+  containerEl.innerHTML = '';
 
-  const optionsHtml = destinations
-    .map(
-      (d) => `<option value="${d.id}">${d.name}（${d.category}）</option>`
-    )
-    .join('');
+  if (results.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'search-empty';
+    empty.textContent = '該当する施設が見つかりません';
+    containerEl.appendChild(empty);
+    containerEl.hidden = false;
+    return;
+  }
 
-  fromSelect.innerHTML = placeholderFrom + optionsHtml;
-  toSelect.innerHTML = placeholderTo + optionsHtml;
-  fromSelect.disabled = false;
-  toSelect.disabled = false;
-  swapBtn.disabled = false;
+  for (const item of results) {
+    const { dest, distance, isCurrent, isNearest } = item;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'search-result-item';
+    btn.setAttribute('role', 'option');
+
+    const mainCol = document.createElement('span');
+    mainCol.className = 'search-result-main';
+
+    const titleRow = document.createElement('span');
+    titleRow.className = 'search-result-title';
+    titleRow.textContent = dest.name;
+
+    if (isNearest) {
+      const nearestBadge = document.createElement('span');
+      nearestBadge.className = 'search-nearest-badge';
+      nearestBadge.textContent = '最寄り';
+      titleRow.appendChild(nearestBadge);
+    }
+
+    const subText = [
+      dest.floor ? formatFloorDisplay(dest.floor) : '',
+      dest.area,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const metaRow = document.createElement('span');
+    metaRow.className = 'search-result-meta';
+    metaRow.textContent = subText || dest.category || '';
+
+    mainCol.appendChild(titleRow);
+    mainCol.appendChild(metaRow);
+    btn.appendChild(mainCol);
+
+    if (isCurrent || distance !== null) {
+      const distEl = document.createElement('span');
+      distEl.className = 'search-result-dist';
+      distEl.textContent = isCurrent ? '0 m' : `約 ${Math.round(distance)} m`;
+      btn.appendChild(distEl);
+    }
+
+    // マウス操作時は blur を防ぎ、スマホタッチ時は縦スクロールを妨げないよう click で選択する
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') {
+        e.preventDefault();
+      }
+    });
+
+    btn.addEventListener('click', () => {
+      onSelect(dest);
+    });
+
+    containerEl.appendChild(btn);
+  }
+
+  containerEl.hidden = false;
 }
 
+// 14. 初期検索バー & 施設詳細 & ワンタップチップのイベント
+let isMainSearchComposing = false;
+let lastMainSearchResults = [];
+let searchPitchTimer = null;
+
+function cancelSearchPitchTimer() {
+  if (searchPitchTimer) {
+    clearTimeout(searchPitchTimer);
+    searchPitchTimer = null;
+  }
+}
+
+function pinAndPitchOutMatches(results) {
+  const currentFloor = (state.mapData?.floor?.id || '1F').toLowerCase();
+  const sameFloorDests = results
+    .map((r) => r.dest)
+    .filter((d) => !d.floor || d.floor.toLowerCase() === currentFloor);
+
+  if (sameFloorDests.length === 0) {
+    clearSearchPins();
+    return;
+  }
+
+  setSearchPins(sameFloorDests.map((d) => d.id));
+  frameDestinationsWithPitchOut(sameFloorDests);
+}
+
+function runMainSearch({ pitchOut = false } = {}) {
+  cancelSearchPitchTimer();
+  const raw = searchInput.value;
+  searchClearBtn.hidden = raw.length === 0;
+
+  if (!state.searcher || raw.normalize('NFKC').trim() === '') {
+    lastMainSearchResults = [];
+    searchResultsEl.hidden = true;
+    clearSearchPins();
+    if (state.cardMode === 'detail') {
+      setCardMode('search');
+    }
+    return [];
+  }
+
+  const results = state.searcher.search(raw, {
+    graph: state.graph,
+    fromId: state.fromId,
+  });
+  lastMainSearchResults = results;
+  renderCandidateList(searchResultsEl, results, (dest) => {
+    openPlaceDetail(dest, { pitchOut: false });
+  });
+
+  if (results.length > 0) {
+    const currentFloor = (state.mapData?.floor?.id || '1F').toLowerCase();
+    const sameFloorIds = results
+      .map((r) => r.dest)
+      .filter((d) => !d.floor || d.floor.toLowerCase() === currentFloor)
+      .map((d) => d.id);
+    setSearchPins(sameFloorIds);
+    if (pitchOut) {
+      pinAndPitchOutMatches(results);
+    } else if (sameFloorIds.length >= 2) {
+      searchPitchTimer = setTimeout(() => {
+        if (lastMainSearchResults === results) {
+          pinAndPitchOutMatches(results);
+        }
+      }, 500);
+    }
+  } else {
+    clearSearchPins();
+  }
+
+  return results;
+}
+
+searchInput.addEventListener('compositionstart', () => {
+  isMainSearchComposing = true;
+});
+
+searchInput.addEventListener('compositionend', () => {
+  isMainSearchComposing = false;
+  runMainSearch();
+});
+
+searchInput.addEventListener('input', () => {
+  if (!isMainSearchComposing) {
+    runMainSearch();
+  } else {
+    searchClearBtn.hidden = searchInput.value.length === 0;
+  }
+});
+
+searchInput.addEventListener('focus', () => {
+  if (!state.searcher) return;
+  if (searchInput.value.normalize('NFKC').trim() !== '') {
+    runMainSearch();
+  } else {
+    const all = state.searcher.listAll({
+      graph: state.graph,
+      fromId: state.fromId,
+      prioritizeEntrance: !state.fromId,
+    });
+    lastMainSearchResults = all;
+    renderCandidateList(searchResultsEl, all, (dest) => {
+      openPlaceDetail(dest, { pitchOut: false });
+    });
+  }
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.isComposing || isMainSearchComposing) return;
+  if (e.key === 'Enter' && lastMainSearchResults.length > 0) {
+    e.preventDefault();
+    if (lastMainSearchResults.length === 1) {
+      openPlaceDetail(lastMainSearchResults[0].dest, { pitchOut: true });
+    } else {
+      pinAndPitchOutMatches(lastMainSearchResults);
+    }
+  } else if (e.key === 'Escape') {
+    searchResultsEl.hidden = true;
+    searchInput.blur();
+  }
+});
+
+searchClearBtn.addEventListener('click', () => {
+  cancelSearchPitchTimer();
+  searchInput.value = '';
+  searchClearBtn.hidden = true;
+  lastMainSearchResults = [];
+  searchResultsEl.hidden = true;
+  clearSearchPins();
+  setCardMode('search');
+  searchInput.focus();
+});
+
+for (const chipBtn of quickChipBtns) {
+  chipBtn.addEventListener('click', () => {
+    const query = chipBtn.dataset.chipQuery || '';
+    searchInput.value = query;
+    searchClearBtn.hidden = query.length === 0;
+    const results = state.searcher
+      ? state.searcher.search(query, {
+          graph: state.graph,
+          fromId: state.fromId,
+        })
+      : [];
+    lastMainSearchResults = results;
+
+    if (results.length === 1) {
+      openPlaceDetail(results[0].dest, { pitchOut: false });
+    } else if (results.length >= 2) {
+      setCardMode('search');
+      renderCandidateList(searchResultsEl, results, (dest) => {
+        openPlaceDetail(dest, { pitchOut: false });
+      });
+      pinAndPitchOutMatches(results);
+    } else {
+      setCardMode('search');
+      renderCandidateList(searchResultsEl, results, () => {});
+      clearSearchPins();
+    }
+  });
+}
+
+// 施設詳細カードの「ルート・案内」ボタン → 出発・目的の2本検索モードへ移行
+startRouteBtn.addEventListener('click', () => {
+  const dest = state.destinationsById.get(state.inspectedDestId);
+  enterRouteModeWithDestination(dest);
+});
+
+// ルート検索モードの「← 検索に戻る」ボタン
+routeBackBtn.addEventListener('click', () => {
+  if (state.viewMode === 'eye') {
+    setViewMode('overview');
+  }
+  state.fromId = '';
+  state.toId = '';
+  state.inspectedDestId = '';
+  searchInput.value = '';
+  searchClearBtn.hidden = true;
+  clearSearchPins();
+  syncRouteInputTexts();
+  updateRoute();
+  setCardMode('search');
+});
+
+// 15. 出発・目的の2つのフリーワード検索入力欄をセットアップ
+function setupRouteSearchField({
+  inputEl,
+  clearBtnEl,
+  resultsEl,
+  getOwnId,
+  getOtherId,
+  setOwnId,
+  isFromField = false,
+}) {
+  let composing = false;
+  let lastResults = [];
+  let touchingDropdown = false;
+
+  // スマホでサジェスト内をスクロール操作している最中に blur でリストが閉じないようにする
+  resultsEl.addEventListener('pointerdown', () => {
+    touchingDropdown = true;
+  });
+
+  const getCurrentName = () => {
+    const id = getOwnId();
+    return id ? state.destinationsById.get(id)?.name || '' : '';
+  };
+
+  const selectDest = (dest) => {
+    touchingDropdown = false;
+    setOwnId(dest.id);
+    inputEl.value = dest.name;
+    clearBtnEl.hidden = false;
+    resultsEl.hidden = true;
+    clearSearchPins();
+    hidePinConfirmBar();
+    updateRoute();
+  };
+
+  const runFieldSearch = ({ showAllIfMatchesSelected = false } = {}) => {
+    if (!state.searcher) return;
+    const raw = inputEl.value;
+    clearBtnEl.hidden = raw.length === 0;
+    const trimmed = raw.normalize('NFKC').trim();
+    const otherId = getOtherId();
+
+    let results;
+    if (!trimmed || (showAllIfMatchesSelected && trimmed === getCurrentName())) {
+      // 出発が空のとき、または出発・目的ともに空のときは「正面玄関」を最上位に表示
+      const shouldPrioritizeEntrance = isFromField
+        ? !getOwnId()
+        : !state.fromId && !state.toId;
+      results = state.searcher.listAll({
+        graph: state.graph,
+        fromId: otherId,
+        prioritizeEntrance: shouldPrioritizeEntrance,
+      });
+    } else {
+      results = state.searcher.search(raw, {
+        graph: state.graph,
+        fromId: otherId,
+      });
+    }
+
+    lastResults = results;
+    renderCandidateList(resultsEl, results, selectDest);
+  };
+
+  inputEl.addEventListener('compositionstart', () => {
+    composing = true;
+  });
+
+  inputEl.addEventListener('compositionend', () => {
+    composing = false;
+    runFieldSearch();
+  });
+
+  inputEl.addEventListener('input', () => {
+    if (!composing) {
+      runFieldSearch();
+    } else {
+      clearBtnEl.hidden = inputEl.value.length === 0;
+    }
+  });
+
+  inputEl.addEventListener('focus', () => {
+    touchingDropdown = false;
+    if (resultsEl === fromResultsEl) toResultsEl.hidden = true;
+    if (resultsEl === toResultsEl) fromResultsEl.hidden = true;
+    runFieldSearch({ showAllIfMatchesSelected: true });
+  });
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.isComposing || composing) return;
+    if (e.key === 'Enter' && lastResults.length > 0) {
+      e.preventDefault();
+      selectDest(lastResults[0].dest);
+      inputEl.blur();
+    } else if (e.key === 'Escape') {
+      resultsEl.hidden = true;
+      inputEl.value = getCurrentName();
+      clearBtnEl.hidden = !inputEl.value;
+      inputEl.blur();
+    }
+  });
+
+  inputEl.addEventListener('blur', () => {
+    setTimeout(() => {
+      // ドロップダウン内をタッチ／スクロール中の blur では閉じない
+      if (touchingDropdown) {
+        touchingDropdown = false;
+        return;
+      }
+      if (document.activeElement !== inputEl) {
+        resultsEl.hidden = true;
+        inputEl.value = getCurrentName();
+        clearBtnEl.hidden = !inputEl.value;
+      }
+    }, 150);
+  });
+
+  clearBtnEl.addEventListener('click', () => {
+    setOwnId('');
+    inputEl.value = '';
+    clearBtnEl.hidden = true;
+    hidePinConfirmBar();
+    updateRoute();
+    inputEl.focus();
+  });
+}
+
+setupRouteSearchField({
+  inputEl: fromInput,
+  clearBtnEl: fromClearBtn,
+  resultsEl: fromResultsEl,
+  getOwnId: () => state.fromId,
+  getOtherId: () => state.toId,
+  setOwnId: (id) => {
+    state.fromId = id;
+  },
+  isFromField: true,
+});
+
+setupRouteSearchField({
+  inputEl: toInput,
+  clearBtnEl: toClearBtn,
+  resultsEl: toResultsEl,
+  getOwnId: () => state.toId,
+  getOtherId: () => state.fromId,
+  setOwnId: (id) => {
+    state.toId = id;
+  },
+  isFromField: false,
+});
+
+// 誤タッチ防止の確認バー操作（ルート案内中に別ピンを押したとき）
+pinConfirmFromBtn.addEventListener('click', () => {
+  if (!state.pendingPinDestId) return;
+  state.fromId = state.pendingPinDestId;
+  hidePinConfirmBar();
+  clearSearchPins();
+  syncRouteInputTexts();
+  updateRoute();
+});
+
+pinConfirmToBtn.addEventListener('click', () => {
+  if (!state.pendingPinDestId) return;
+  state.toId = state.pendingPinDestId;
+  hidePinConfirmBar();
+  clearSearchPins();
+  syncRouteInputTexts();
+  updateRoute();
+});
+
+pinConfirmCancelBtn.addEventListener('click', () => {
+  hidePinConfirmBar();
+});
+
+swapBtn.addEventListener('click', () => {
+  const tmp = state.fromId;
+  state.fromId = state.toId;
+  state.toId = tmp;
+  syncRouteInputTexts();
+  updateRoute();
+});
+
+// 外側クリックでドロップダウン・確認バーを閉じる
+document.addEventListener('pointerdown', (e) => {
+  if (!searchBox.contains(e.target) && !e.target.closest('#quick-chips')) {
+    searchResultsEl.hidden = true;
+  }
+  if (!fromBox.contains(e.target)) {
+    fromResultsEl.hidden = true;
+  }
+  if (!toBox.contains(e.target)) {
+    toResultsEl.hidden = true;
+  }
+  if (
+    pinConfirmBar &&
+    !pinConfirmBar.hidden &&
+    !pinConfirmBar.contains(e.target) &&
+    !e.target.closest('.map-pin')
+  ) {
+    hidePinConfirmBar();
+  }
+});
+
+// --- カード開閉ボタン ---
+navCollapseBtn.addEventListener('click', () => {
+  navColumn.hidden = true;
+  navReopenBtn.hidden = false;
+  hideAllDropdowns();
+});
+
+navReopenBtn.addEventListener('click', () => {
+  navColumn.hidden = false;
+  navReopenBtn.hidden = true;
+});
+
+// --- ユーティリティ・モード切替・開発パネルイベント ---
+resetViewBtn.addEventListener('click', () => {
+  if (routeEditor.enabled) {
+    const { buildingMin: min, buildingCenter: center, buildingSize: size, estimatedFloorY } = state;
+    const focusX = min.x + size.x * 0.28;
+    controls.target.set(focusX, estimatedFloorY, center.z);
+    camera.position.set(focusX - 0.05, estimatedFloorY + Math.max(size.x * 0.65, size.z * 1.15), center.z);
+    controls.update();
+  } else {
+    resetCameraView();
+  }
+});
+
+copyLinkBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('現在のルートURLをコピーしました');
+  } catch {
+    prompt('以下のURLをコピーしてください:', window.location.href);
+  }
+});
+
+modeOverviewBtn.addEventListener('click', () => setViewMode('overview'));
+modeEyeBtn.addEventListener('click', () => setViewMode('eye'));
+
+railPlayBtn.addEventListener('click', () => railCamera.togglePlay());
+railNextBtn.addEventListener('click', () => railCamera.stepNext());
+railPrevBtn.addEventListener('click', () => railCamera.stepPrev());
+railCenterLookBtn.addEventListener('click', () => railCamera.resetLook());
+railProgressEl.addEventListener('input', (e) => {
+  const val = parseFloat(e.target.value) / 1000;
+  railCamera.seekTo(val);
+});
+
+renderer.domElement.addEventListener(
+  'wheel',
+  (e) => {
+    if (state.viewMode !== 'eye') return;
+    e.preventDefault();
+    const dx = e.deltaMode === 1 ? e.deltaX * 18 : e.deltaX;
+    const dy = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY;
+    const clampedX = THREE.MathUtils.clamp(dx, -180, 180);
+    const clampedY = THREE.MathUtils.clamp(dy, -180, 180);
+    railCamera.adjustLook(-clampedX * 0.0042, -clampedY * 0.0032);
+  },
+  { passive: false }
+);
+
+let eyeLookDragActive = false;
+let eyeLookLastX = 0;
+let eyeLookLastY = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (state.viewMode !== 'eye') return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  eyeLookDragActive = true;
+  eyeLookLastX = e.clientX;
+  eyeLookLastY = e.clientY;
+  renderer.domElement.style.cursor = 'grabbing';
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!eyeLookDragActive || state.viewMode !== 'eye') return;
+  const dx = e.clientX - eyeLookLastX;
+  const dy = e.clientY - eyeLookLastY;
+  eyeLookLastX = e.clientX;
+  eyeLookLastY = e.clientY;
+  // スマホタッチは感度を落として滑らかに見渡せるようにする
+  const isTouch = e.pointerType === 'touch';
+  const yawSens = isTouch ? 0.0024 : 0.0045;
+  const pitchSens = isTouch ? 0.0019 : 0.0035;
+  railCamera.adjustLook(dx * yawSens, dy * pitchSens);
+});
+
+window.addEventListener('pointerup', () => {
+  if (!eyeLookDragActive) return;
+  eyeLookDragActive = false;
+  if (state.viewMode === 'eye') {
+    renderer.domElement.style.cursor = 'grab';
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (state.viewMode !== 'eye') return;
+  if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+    e.preventDefault();
+    railCamera.adjustLook(0.18, 0);
+  } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+    e.preventDefault();
+    railCamera.adjustLook(-0.18, 0);
+  } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+    e.preventDefault();
+    railCamera.adjustLook(0, 0.12);
+  } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+    e.preventDefault();
+    railCamera.adjustLook(0, -0.12);
+  } else if (e.key === 'r' || e.key === 'R') {
+    railCamera.resetLook();
+  }
+});
+
+themeModeToggleBtn.addEventListener('click', () => {
+  applyTheme(state.themeId === 'dark' ? 'light' : 'dark');
+});
+
+try {
+  const savedMode = localStorage.getItem('hospital_nav_color_mode');
+  applyTheme(savedMode && THEMES[savedMode] ? savedMode : DEFAULT_THEME_ID, {
+    silent: true,
+  });
+} catch {
+  applyTheme(DEFAULT_THEME_ID, { silent: true });
+}
+
+clipToggle.addEventListener('change', (e) => {
+  if (state.viewMode === 'eye') return;
+  applyClippingEnabled(e.target.checked);
+});
+
+clipSlider.addEventListener('input', (e) => {
+  setClipHeight(parseFloat(e.target.value));
+});
+
+clipResetBtn.addEventListener('click', () => {
+  if (state.viewMode === 'eye') return;
+  applyClippingEnabled(true);
+  setClipHeight(state.defaultClipHeight);
+});
+
+debugToggle.addEventListener('change', (e) => {
+  debugGroup.visible = e.target.checked;
+});
+
+labelToggle.addEventListener('change', (e) => {
+  labelGroup.visible = e.target.checked;
+  if (e.target.checked) updateLabelOcclusion(true);
+});
+
+editorToggle.addEventListener('change', (e) => {
+  setEditorEnabled(e.target.checked);
+});
+
+editorUndoBtn.addEventListener('click', () => routeEditor.undo());
+editorClearSelBtn.addEventListener('click', () => routeEditor.clearSelection());
+
+editorCopyJsonBtn.addEventListener('click', async () => {
+  const jsonText = routeEditor.exportJsonString();
+  try {
+    await navigator.clipboard.writeText(jsonText);
+    showToast('更新後の map_data.json をクリップボードにコピーしました');
+  } catch {
+    console.log(jsonText);
+    showToast('コピーに失敗したためコンソールに出力しました');
+  }
+});
+
+editorDownloadJsonBtn.addEventListener('click', () => {
+  const jsonText = routeEditor.exportJsonString();
+  const blob = new Blob([jsonText], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'map_data.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('map_data.json をダウンロードしました');
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.fov =
+    state.viewMode === 'eye' ? computeEyeModeFov() : computeOverviewFov();
+  camera.updateProjectionMatrix();
+  applyResponsiveControlsSensitivity();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  labelRenderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 16. 初期化（map_data.json と GLB の読み込み）
 async function init() {
   try {
     statusLabel.textContent = 'マップ設定を読み込み中...';
@@ -1137,7 +2031,7 @@ async function init() {
     for (const dest of mapData.destinations) {
       state.destinationsById.set(dest.id, dest);
     }
-    populateSelects(mapData.destinations);
+    state.searcher = createDestinationSearcher(mapData.destinations);
 
     statusLabel.textContent = '3Dモデルを読み込み中...';
     const loader = new GLTFLoader();
@@ -1211,7 +2105,6 @@ function onModelLoaded(gltf) {
       : box.min.y + 0.1;
   state.estimatedFloorY = state.avgWaypointY - 0.1;
 
-  // 床面高さ算出後に、正面玄関の少し上から見下ろす初期視点へカメラをセット
   resetCameraView();
 
   const clipOffset = state.mapData.floor?.defaultClipOffset ?? 1.5;
@@ -1230,13 +2123,16 @@ function onModelLoaded(gltf) {
   applyClippingEnabled(true);
   setClipHeight(state.defaultClipHeight);
 
-  // グラフ構築・ラベル・デバッグマーカー生成
   state.graph = buildGraph(state.mapData.edges, state.nodePositions);
   createDestinationLabels(state.mapData.destinations);
   rebuildDebugVisuals();
   updateLabelOcclusion(true);
 
-  // URLクエリパラメータ (?from=...&to=...) の自動反映
+  fromInput.disabled = false;
+  toInput.disabled = false;
+  swapBtn.disabled = false;
+
+  // URLクエリ (?from=...&to=...) があれば最初からルート案内モードで開く
   const params = new URLSearchParams(window.location.search);
   const queryFrom = resolveDestinationId(
     state.mapData.destinations,
@@ -1247,210 +2143,20 @@ function onModelLoaded(gltf) {
     params.get('to')
   );
 
-  if (queryFrom) fromSelect.value = queryFrom;
-  if (queryTo) toSelect.value = queryTo;
   if (queryFrom || queryTo) {
+    state.fromId = queryFrom || '';
+    state.toId = queryTo || '';
+    setCardMode('route');
+    syncRouteInputTexts();
     updateRoute();
+  } else {
+    setCardMode('search');
   }
 
   statusLabel.textContent = `読込完了（目的地 ${destNodes.length}件 / 経路点 ${wpNodes.length}件）`;
 }
 
-// --- UIイベント ---
-fromSelect.addEventListener('change', updateRoute);
-toSelect.addEventListener('change', updateRoute);
-
-swapBtn.addEventListener('click', () => {
-  const tmp = fromSelect.value;
-  fromSelect.value = toSelect.value;
-  toSelect.value = tmp;
-  updateRoute();
-});
-
-resetViewBtn.addEventListener('click', () => {
-  if (routeEditor.enabled) {
-    // 経路接続モード中は真上の初期位置に戻す
-    const { buildingMin: min, buildingCenter: center, buildingSize: size, estimatedFloorY } = state;
-    const focusX = min.x + size.x * 0.28;
-    controls.target.set(focusX, estimatedFloorY, center.z);
-    camera.position.set(focusX - 0.05, estimatedFloorY + Math.max(size.x * 0.65, size.z * 1.15), center.z);
-    controls.update();
-  } else {
-    resetCameraView();
-  }
-});
-
-copyLinkBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    showToast('現在のルートURLをコピーしました');
-  } catch {
-    prompt('以下のURLをコピーしてください:', window.location.href);
-  }
-});
-
-// 視点モード切替ボタン
-modeOverviewBtn.addEventListener('click', () => setViewMode('overview'));
-modeEyeBtn.addEventListener('click', () => setViewMode('eye'));
-
-// 目線カメラ操作ボタン
-railPlayBtn.addEventListener('click', () => railCamera.togglePlay());
-railNextBtn.addEventListener('click', () => railCamera.stepNext());
-railPrevBtn.addEventListener('click', () => railCamera.stepPrev());
-railCenterLookBtn.addEventListener('click', () => railCamera.resetLook());
-railProgressEl.addEventListener('input', (e) => {
-  const val = parseFloat(e.target.value) / 1000;
-  railCamera.seekTo(val);
-});
-
-// 目線カメラモード中のスクロール（トラックパッド2本指 / マウスホイール）で周囲を見渡す
-renderer.domElement.addEventListener(
-  'wheel',
-  (e) => {
-    if (state.viewMode !== 'eye') return;
-    e.preventDefault();
-    const dx = e.deltaMode === 1 ? e.deltaX * 18 : e.deltaX;
-    const dy = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY;
-    const clampedX = THREE.MathUtils.clamp(dx, -180, 180);
-    const clampedY = THREE.MathUtils.clamp(dy, -180, 180);
-    // 横スクロールで左右見渡し、縦スクロールで上下見渡し
-    railCamera.adjustLook(-clampedX * 0.0042, -clampedY * 0.0032);
-  },
-  { passive: false }
-);
-
-// 目線カメラモード中のドラッグ（マウス左ドラッグ / タッチ1本指スワイプ）で周囲を見渡す
-let eyeLookDragActive = false;
-let eyeLookLastX = 0;
-let eyeLookLastY = 0;
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (state.viewMode !== 'eye') return;
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  eyeLookDragActive = true;
-  eyeLookLastX = e.clientX;
-  eyeLookLastY = e.clientY;
-  renderer.domElement.style.cursor = 'grabbing';
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (!eyeLookDragActive || state.viewMode !== 'eye') return;
-  const dx = e.clientX - eyeLookLastX;
-  const dy = e.clientY - eyeLookLastY;
-  eyeLookLastX = e.clientX;
-  eyeLookLastY = e.clientY;
-  // パノラマ操作感（右ドラッグで左を見る・下ドラッグで上を見る）
-  railCamera.adjustLook(dx * 0.0045, dy * 0.0035);
-});
-
-window.addEventListener('pointerup', () => {
-  if (!eyeLookDragActive) return;
-  eyeLookDragActive = false;
-  if (state.viewMode === 'eye') {
-    renderer.domElement.style.cursor = 'grab';
-  }
-});
-
-// 目線カメラモード中のキーボード視点操作
-window.addEventListener('keydown', (e) => {
-  if (state.viewMode !== 'eye') return;
-  if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-    e.preventDefault();
-    railCamera.adjustLook(0.18, 0);
-  } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-    e.preventDefault();
-    railCamera.adjustLook(-0.18, 0);
-  } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-    e.preventDefault();
-    railCamera.adjustLook(0, 0.12);
-  } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-    e.preventDefault();
-    railCamera.adjustLook(0, -0.12);
-  } else if (e.key === 'r' || e.key === 'R') {
-    railCamera.resetLook();
-  }
-});
-
-// ライト／ダークモード切替ボタン
-themeModeToggleBtn.addEventListener('click', () => {
-  applyTheme(state.themeId === 'dark' ? 'light' : 'dark');
-});
-
-// 保存済みカラーモードがあれば初期適用（デフォルトは案Cライトモード）
-try {
-  const savedMode = localStorage.getItem('hospital_nav_color_mode');
-  applyTheme(savedMode && THEMES[savedMode] ? savedMode : DEFAULT_THEME_ID, {
-    silent: true,
-  });
-} catch {
-  applyTheme(DEFAULT_THEME_ID, { silent: true });
-}
-
-// クリッピング・表示設定
-clipToggle.addEventListener('change', (e) => {
-  if (state.viewMode === 'eye') return;
-  applyClippingEnabled(e.target.checked);
-});
-
-clipSlider.addEventListener('input', (e) => {
-  setClipHeight(parseFloat(e.target.value));
-});
-
-clipResetBtn.addEventListener('click', () => {
-  if (state.viewMode === 'eye') return;
-  applyClippingEnabled(true);
-  setClipHeight(state.defaultClipHeight);
-});
-
-debugToggle.addEventListener('change', (e) => {
-  debugGroup.visible = e.target.checked;
-});
-
-labelToggle.addEventListener('change', (e) => {
-  labelGroup.visible = e.target.checked;
-  if (e.target.checked) updateLabelOcclusion(true);
-});
-
-// 経路接続エディタUI
-editorToggle.addEventListener('change', (e) => {
-  setEditorEnabled(e.target.checked);
-});
-
-editorUndoBtn.addEventListener('click', () => routeEditor.undo());
-editorClearSelBtn.addEventListener('click', () => routeEditor.clearSelection());
-
-editorCopyJsonBtn.addEventListener('click', async () => {
-  const jsonText = routeEditor.exportJsonString();
-  try {
-    await navigator.clipboard.writeText(jsonText);
-    showToast('更新後の map_data.json をクリップボードにコピーしました');
-  } catch {
-    console.log(jsonText);
-    showToast('コピーに失敗したためコンソールに出力しました');
-  }
-});
-
-editorDownloadJsonBtn.addEventListener('click', () => {
-  const jsonText = routeEditor.exportJsonString();
-  const blob = new Blob([jsonText], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'map_data.json';
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('map_data.json をダウンロードしました');
-});
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  labelRenderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// アニメーションループ
+// 17. アニメーションループ
 const clock = new THREE.Clock();
 
 function animate() {
@@ -1458,7 +2164,6 @@ function animate() {
   const delta = clock.getDelta();
   const elapsed = clock.getElapsedTime();
 
-  // 出発・到着ビーコンの脈動アニメーション
   const pulseScale = 1 + 0.28 * Math.sin(elapsed * 4.0);
   const pulseOpacity = 0.25 + 0.35 * (0.5 + 0.5 * Math.cos(elapsed * 4.0));
   for (const beacon of [state.startBeacon, state.goalBeacon]) {
@@ -1473,10 +2178,20 @@ function animate() {
   if (state.viewMode === 'eye') {
     railCamera.update(delta);
   } else {
+    if (state.cameraTransition) {
+      const tr = state.cameraTransition;
+      tr.elapsed += Math.min(delta, 0.05);
+      const t = Math.min(1, tr.elapsed / tr.duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
+      controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+      if (t >= 1) {
+        state.cameraTransition = null;
+      }
+    }
     controls.update();
   }
 
-  // 日本語ラベルの視認・遮蔽チェック（約12Hzで軽量更新）
   occlusionElapsed += delta;
   if (occlusionElapsed >= 0.08) {
     occlusionElapsed = 0;
