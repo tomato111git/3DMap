@@ -37,9 +37,9 @@ const ICON_SVGS = {
     <path d="M9.5 10.2L12 7.5l2.5 2.7" />
     <path d="M9.5 13.8L12 16.5l2.5-2.7" />
   </svg>`,
-  stair: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4.5 19h4.5v-4.5h4.5V10H18V5.5h2" />
-  </svg>`,
+  stair: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#e3e3e3">
+    <path d="M3,22V20H6.5V15.5H11V11h4.5V6.5H20V3h2V8.5H17.5V13H13v4.5H8.5V22H3Z"/>
+    </svg>`,
   vending_machine: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <rect x="5.5" y="3.5" width="13" height="17" rx="2" />
     <path d="M9 8h6" />

@@ -54,10 +54,12 @@ const pinConfirmFromBtn = document.getElementById('pin-confirm-from-btn');
 const pinConfirmToBtn = document.getElementById('pin-confirm-to-btn');
 const pinConfirmCancelBtn = document.getElementById('pin-confirm-cancel-btn');
 
-// DOM要素（ユーティリティ・開発パネル）
+// DOM要素（ユーティリティ・About・開発パネル）
 const resetViewBtn = document.getElementById('reset-view-btn');
-const copyLinkBtn = document.getElementById('copy-link-btn');
-const themeModeToggleBtn = document.getElementById('theme-mode-toggle-btn');
+const aboutBtn = document.getElementById('about-btn');
+const aboutModal = document.getElementById('about-modal');
+const aboutCloseBtn = document.getElementById('about-close-btn');
+const devPanel = document.getElementById('dev-panel');
 const clipToggle = document.getElementById('clip-toggle');
 const clipSlider = document.getElementById('clip-slider');
 const clipValueLabel = document.getElementById('clip-value');
@@ -524,73 +526,19 @@ function getActiveTheme() {
   return THEMES[state.themeId] || THEMES[DEFAULT_THEME_ID];
 }
 
-function applyTheme(themeId, { silent = false } = {}) {
+function applyTheme(themeId) {
   const theme = THEMES[themeId] || THEMES[DEFAULT_THEME_ID];
   state.themeId = theme.id;
 
   document.documentElement.dataset.theme = theme.id;
   scene.background = new THREE.Color(theme.sceneBg);
 
-  if (themeModeToggleBtn) {
-    const isDark = theme.id === 'dark';
-    themeModeToggleBtn.textContent = isDark ? 'ライト' : 'ダーク';
-    themeModeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-    themeModeToggleBtn.title = isDark ? 'ライトモードに切替' : 'ダークモードに切替';
-  }
-
-  try {
-    localStorage.setItem('hospital_nav_color_mode', theme.id);
-  } catch {
-    // プライベートブラウズ等で保存不可の場合は無視
-  }
-
   if (state.graph && state.fromId && state.toId) {
     renderRouteVisualsOnly(state.fromId, state.toId);
   }
 }
 
-// 10. 床面矢印ルート描画
-function createFloorArrowTexture(theme) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 256, 256);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(128, 22);
-  ctx.lineTo(222, 124);
-  ctx.lineTo(168, 124);
-  ctx.lineTo(168, 226);
-  ctx.lineTo(88, 226);
-  ctx.lineTo(88, 124);
-  ctx.lineTo(34, 124);
-  ctx.closePath();
-
-  ctx.shadowColor = theme.arrowShadow;
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 3;
-
-  ctx.fillStyle = theme.arrowFill;
-  ctx.fill();
-
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 14;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = theme.arrowStroke;
-  ctx.stroke();
-
-  ctx.fillStyle = theme.arrowInner;
-  ctx.fill();
-  ctx.restore();
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
-
+// 10. 床面ルート線描画（単色の太い一本線）
 function buildRouteCurvePath(points, filletRadius = 0.45) {
   const curvePath = new THREE.CurvePath();
   if (points.length < 2) return curvePath;
@@ -633,9 +581,16 @@ function buildRouteCurvePath(points, filletRadius = 0.45) {
   return curvePath;
 }
 
-function createFloorRibbonMesh(curvePath, width, yOffset) {
-  const totalLen = Math.max(curvePath.getLength(), 0.1);
-  const divisions = Math.max(24, Math.ceil(totalLen * 4));
+/**
+ * 曲線に沿って床面に単色の太い一本線（両端丸キャップ付き）を描画する
+ */
+function addFloorRouteLine(curvePath, yOffset) {
+  const totalLen = curvePath.getLength();
+  if (totalLen < 0.05) return;
+
+  const theme = getActiveTheme();
+  const width = theme.routeLineWidth ?? 0.42;
+  const divisions = Math.max(32, Math.ceil(totalLen * 6));
   const pts = curvePath.getSpacedPoints(divisions);
 
   const positions = [];
@@ -673,65 +628,29 @@ function createFloorRibbonMesh(curvePath, width, yOffset) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
 
-  const theme = getActiveTheme();
   const mat = new THREE.MeshBasicMaterial({
-    color: theme.ribbonColor,
-    transparent: true,
-    opacity: theme.ribbonOpacity,
+    color: theme.routeLineColor ?? 0x00e2c2,
     side: THREE.DoubleSide,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-
-  return new THREE.Mesh(geo, mat);
-}
-
-function addFloorArrowsAlongCurve(curvePath, arrowY) {
-  const totalLen = curvePath.getLength();
-  if (totalLen < 0.3) return;
-
-  const theme = getActiveTheme();
-  routeGroup.add(createFloorRibbonMesh(curvePath, 0.24, arrowY - 0.015));
-
-  const arrowTexture = createFloorArrowTexture(theme);
-  state.arrowTexture = arrowTexture;
-
-  const arrowSize = theme.arrowSize;
-  const arrowGeo = new THREE.PlaneGeometry(arrowSize, arrowSize);
-  arrowGeo.rotateX(-Math.PI / 2);
-
-  const arrowMat = new THREE.MeshBasicMaterial({
-    map: arrowTexture,
-    transparent: true,
-    opacity: 0.96,
-    depthWrite: false,
+    toneMapped: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
 
-  const spacing = 1.25;
-  const margin = Math.min(0.65, totalLen * 0.18);
-  const usableLen = Math.max(0, totalLen - margin * 2);
-  const count = Math.max(1, Math.floor(usableLen / spacing) + 1);
+  routeGroup.add(new THREE.Mesh(geo, mat));
 
-  for (let i = 0; i < count; i++) {
-    const dist =
-      count === 1 ? totalLen * 0.5 : margin + (usableLen * i) / (count - 1);
-    const u = THREE.MathUtils.clamp(dist / totalLen, 0.001, 0.999);
-    const pt = curvePath.getPointAt(u);
-    const tangent = curvePath.getTangentAt(u);
-    tangent.y = 0;
-    if (tangent.lengthSq() < 1e-6) continue;
-    tangent.normalize();
+  // 始点・終点の端を丸く仕上げる
+  const capGeo = new THREE.CircleGeometry(halfW, 20);
+  capGeo.rotateX(-Math.PI / 2);
 
-    const arrowMesh = new THREE.Mesh(arrowGeo, arrowMat);
-    arrowMesh.position.set(pt.x, arrowY, pt.z);
-    arrowMesh.rotation.y = Math.atan2(-tangent.x, -tangent.z);
-    routeGroup.add(arrowMesh);
-  }
+  const startCap = new THREE.Mesh(capGeo, mat);
+  startCap.position.set(pts[0].x, yOffset, pts[0].z);
+  routeGroup.add(startCap);
+
+  const lastPt = pts[pts.length - 1];
+  const endCap = new THREE.Mesh(capGeo, mat);
+  endCap.position.set(lastPt.x, yOffset, lastPt.z);
+  routeGroup.add(endCap);
 }
 
 function createEndpointBeacon(position, colorHex) {
@@ -1047,7 +966,7 @@ function renderRouteVisualsOnly(fromId, toId) {
   });
 
   const curvePath = buildRouteCurvePath(worldPoints, 0.45);
-  addFloorArrowsAlongCurve(curvePath, floorArrowY);
+  addFloorRouteLine(curvePath, floorArrowY);
 
   const startPos = state.nodePositions.get(fromId);
   const goalPos = state.nodePositions.get(toId);
@@ -1838,7 +1757,7 @@ navReopenBtn.addEventListener('click', () => {
   navReopenBtn.hidden = true;
 });
 
-// --- ユーティリティ・モード切替・開発パネルイベント ---
+// --- ユーティリティ・Aboutモーダル・モード切替・開発パネルイベント ---
 resetViewBtn.addEventListener('click', () => {
   if (routeEditor.enabled) {
     const { buildingMin: min, buildingCenter: center, buildingSize: size, estimatedFloorY } = state;
@@ -1851,14 +1770,38 @@ resetViewBtn.addEventListener('click', () => {
   }
 });
 
-copyLinkBtn.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    showToast('現在のルートURLをコピーしました');
-  } catch {
-    prompt('以下のURLをコピーしてください:', window.location.href);
+// 「このアプリについて」モーダル開閉
+function openAboutModal() {
+  aboutModal.hidden = false;
+}
+
+function closeAboutModal() {
+  aboutModal.hidden = true;
+}
+
+aboutBtn.addEventListener('click', openAboutModal);
+aboutCloseBtn.addEventListener('click', closeAboutModal);
+aboutModal.addEventListener('click', (e) => {
+  if (e.target === aboutModal) {
+    closeAboutModal();
   }
 });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !aboutModal.hidden) {
+    closeAboutModal();
+  }
+});
+
+// デバッグURL（?debug=1 / ?debug=true / ?debug）のときだけ開発ツールパネルを表示する
+const bootParams = new URLSearchParams(window.location.search);
+const isDebugMode =
+  bootParams.has('debug') &&
+  bootParams.get('debug') !== '0' &&
+  bootParams.get('debug') !== 'false';
+if (devPanel) {
+  devPanel.hidden = !isDebugMode;
+}
 
 modeOverviewBtn.addEventListener('click', () => setViewMode('overview'));
 modeEyeBtn.addEventListener('click', () => setViewMode('eye'));
@@ -1940,18 +1883,8 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-themeModeToggleBtn.addEventListener('click', () => {
-  applyTheme(state.themeId === 'dark' ? 'light' : 'dark');
-});
-
-try {
-  const savedMode = localStorage.getItem('hospital_nav_color_mode');
-  applyTheme(savedMode && THEMES[savedMode] ? savedMode : DEFAULT_THEME_ID, {
-    silent: true,
-  });
-} catch {
-  applyTheme(DEFAULT_THEME_ID, { silent: true });
-}
+// 標準の案Cライトテーマを適用
+applyTheme(DEFAULT_THEME_ID);
 
 clipToggle.addEventListener('change', (e) => {
   if (state.viewMode === 'eye') return;

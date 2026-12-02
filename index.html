@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja" data-theme="light">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -126,7 +127,8 @@
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: 100%;
@@ -203,7 +205,7 @@
       position: absolute;
       top: 12px;
       left: 12px;
-      right: 12px;
+      right: 54px;
       max-width: 520px;
       margin: 0 auto;
       display: flex;
@@ -217,7 +219,7 @@
       display: none;
     }
 
-    #nav-column > * {
+    #nav-column>* {
       pointer-events: auto;
     }
 
@@ -836,7 +838,7 @@
       pointer-events: none;
     }
 
-    #bottom-controls > * {
+    #bottom-controls>* {
       pointer-events: auto;
     }
 
@@ -1383,6 +1385,174 @@
       display: block;
     }
 
+    /* 右上：半透明の小さな丸い「ⓘ」インフォメーションボタン */
+    #about-btn {
+      position: absolute;
+      top: 14px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(27, 54, 93, 0.22);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: var(--accent);
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      z-index: 26;
+      transition: background-color 0.15s, transform 0.12s;
+    }
+
+    #about-btn:hover {
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    #about-btn:active {
+      transform: scale(0.95);
+    }
+
+    #about-btn svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+    }
+
+    /* 「このアプリについて」ポップアップ（モーダル） */
+    #about-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    #about-modal[hidden] {
+      display: none;
+    }
+
+    .about-dialog {
+      width: 100%;
+      max-width: 440px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px 20px 20px 20px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.26);
+    }
+
+    .about-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .about-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #1b365d;
+    }
+
+    #about-close-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #334155;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s;
+    }
+
+    #about-close-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    #about-close-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .about-section {
+      margin-bottom: 16px;
+    }
+
+    .about-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .about-section h3 {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1b365d;
+    }
+
+    .about-section p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .about-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    .about-list li+li {
+      margin-top: 4px;
+    }
+
+    .credit-list {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .credit-list dt {
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+
+    .credit-list dd {
+      margin: 0;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    #dev-panel[hidden] {
+      display: none;
+    }
+
     @media (min-width: 768px) {
       #nav-column {
         left: 16px;
@@ -1390,16 +1560,24 @@
         width: 390px;
         margin: 0;
       }
+
       #nav-reopen-btn {
         top: 16px;
         left: 16px;
       }
-      #dev-panel {
+
+      #about-btn {
         top: 16px;
         right: 16px;
-        bottom: auto;
-        max-height: calc(100vh - 120px);
       }
+
+      #dev-panel {
+        top: 60px;
+        right: 16px;
+        bottom: auto;
+        max-height: calc(100vh - 150px);
+      }
+
       #utility-bar {
         bottom: 16px;
         left: 16px;
@@ -1418,10 +1596,12 @@
     }
   </script>
 </head>
+
 <body>
   <!-- カード非表示時の再表示ボタン -->
   <button type="button" id="nav-reopen-btn" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+      stroke-linejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="7" />
       <path d="M20 20l-3.5-3.5" />
     </svg>
@@ -1437,7 +1617,8 @@
           <span class="floor-badge">1階</span>
         </h1>
         <button type="button" id="nav-collapse-btn" class="collapse-btn" aria-label="カードを閉じる">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -1446,18 +1627,13 @@
       <!-- 状態①・②：初期検索バー（まん丸・白背景） -->
       <div id="search-box">
         <div class="pill-input-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <input
-            type="search"
-            id="search-input"
-            class="pill-input"
-            placeholder="施設を検索（例: 1階 トイレ、会計）"
-            autocomplete="off"
-            aria-label="施設をフリーワード検索"
-          />
+          <input type="search" id="search-input" class="pill-input" placeholder="施設を検索（例: 1階 トイレ、会計）" autocomplete="off"
+            aria-label="施設をフリーワード検索" />
           <button type="button" id="search-clear-btn" class="input-clear-btn" aria-label="検索語をクリア" hidden>×</button>
         </div>
         <div id="search-results" class="search-dropdown" role="listbox" aria-label="検索候補" hidden></div>
@@ -1491,15 +1667,8 @@
               <div class="pill-input-wrap">
                 <span class="select-dot start"></span>
                 <span class="field-prefix">出発</span>
-                <input
-                  type="search"
-                  id="from-input"
-                  class="pill-input"
-                  placeholder="出発地を検索..."
-                  autocomplete="off"
-                  aria-label="出発地を検索"
-                  disabled
-                />
+                <input type="search" id="from-input" class="pill-input" placeholder="出発地を検索..." autocomplete="off"
+                  aria-label="出発地を検索" disabled />
                 <button type="button" id="from-clear-btn" class="input-clear-btn" aria-label="出発地をクリア" hidden>×</button>
               </div>
               <div id="from-results" class="search-dropdown" role="listbox" aria-label="出発地候補" hidden></div>
@@ -1509,15 +1678,8 @@
               <div class="pill-input-wrap">
                 <span class="select-dot goal"></span>
                 <span class="field-prefix">目的</span>
-                <input
-                  type="search"
-                  id="to-input"
-                  class="pill-input"
-                  placeholder="目的地を検索..."
-                  autocomplete="off"
-                  aria-label="目的地を検索"
-                  disabled
-                />
+                <input type="search" id="to-input" class="pill-input" placeholder="目的地を検索..." autocomplete="off"
+                  aria-label="目的地を検索" disabled />
                 <button type="button" id="to-clear-btn" class="input-clear-btn" aria-label="目的地をクリア" hidden>×</button>
               </div>
               <div id="to-results" class="search-dropdown" role="listbox" aria-label="目的地候補" hidden></div>
@@ -1525,7 +1687,8 @@
           </div>
 
           <button type="button" id="swap-btn" aria-label="出発地と目的地を入れ替え" title="入れ替え" disabled>
-            <svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"
+              stroke-linejoin="miter" aria-hidden="true">
               <path d="M8.5 21V4.5" />
               <path d="M4.5 8.5L8.5 4.5L12.5 8.5" />
               <path d="M15.5 9V25.5" />
@@ -1564,7 +1727,8 @@
         <span>トイレ</span>
       </button>
       <button type="button" class="quick-chip" data-chip-query="会計">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           <path d="M7 4l5 7 5-7" />
           <path d="M12 11v9" />
           <path d="M8 13.5h8" />
@@ -1573,7 +1737,8 @@
         <span>会計</span>
       </button>
       <button type="button" class="quick-chip" data-chip-query="受付">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           <rect x="4" y="5" width="16" height="14" rx="2" />
           <path d="M8 10h8" />
           <path d="M8 14h5" />
@@ -1581,7 +1746,8 @@
         <span>受付</span>
       </button>
       <button type="button" class="quick-chip" data-chip-query="エレベーター">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           <rect x="4" y="3" width="16" height="18" rx="2" />
           <path d="M9.5 10.5L12 8l2.5 2.5" />
           <path d="M9.5 13.5L12 16l2.5-2.5" />
@@ -1589,14 +1755,16 @@
         <span>エレベーター</span>
       </button>
       <button type="button" class="quick-chip" data-chip-query="授乳室">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="8" r="3.5" />
           <path d="M6.5 19.5a5.5 5.5 0 0 1 11 0" />
         </svg>
         <span>授乳室</span>
       </button>
       <button type="button" class="quick-chip" data-chip-query="自販機">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
           <rect x="5" y="3" width="14" height="18" rx="2" />
           <path d="M9 8h6" />
           <path d="M9 12h6" />
@@ -1609,13 +1777,65 @@
 
   <!-- 左下：透明背景の小さなユーティリティボタン -->
   <div id="utility-bar" aria-label="表示ユーティリティ">
-    <button type="button" id="theme-mode-toggle-btn" class="util-btn" aria-pressed="false" title="ダークモードに切替">ダーク</button>
     <button type="button" id="reset-view-btn" class="util-btn" title="視点を初期位置に戻す">視点リセット</button>
-    <button type="button" id="copy-link-btn" class="util-btn" title="現在のルートURLをコピー">URLコピー</button>
   </div>
 
-  <!-- 折りたたみ設定・開発用パネル -->
-  <details id="dev-panel">
+  <!-- 右上：半透明の小さな「ⓘ」インフォメーションボタン -->
+  <button type="button" id="about-btn" aria-label="このアプリについて" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 10.5v5.5" />
+      <circle cx="12" cy="7.5" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  </button>
+
+  <!-- 「このアプリについて」ポップアップ（モーダル） -->
+  <div id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" hidden>
+    <div class="about-dialog">
+      <div class="about-header">
+        <h2 id="about-modal-title" class="about-title">このアプリについて</h2>
+        <button type="button" id="about-close-btn" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <section class="about-section">
+        <h3>アプリ概要</h3>
+        <p>
+          病院内の施設・設備の位置確認や最短ルート案内を、スマートフォンやPCのブラウザから無料で利用できる3D院内ナビゲーションWebアプリです。
+        </p>
+      </section>
+
+      <section class="about-section">
+        <h3>利用上の注意（免責事項）</h3>
+        <ul class="about-list">
+          <li>本アプリは院内移動の補助を目的とした案内ツールです。改修工事や設備・診療科の移動等により、実際の現況と異なる場合があります。</li>
+          <li>歩きながらの画面操作は周囲との接触や転倒の原因となり危険ですので、必ず安全な場所で立ち止まってご確認ください。</li>
+          <li>緊急時や道に迷われた場合は、現地の案内表示またはお近くの病院スタッフの指示を優先してください。</li>
+          <li>本アプリはブラウザ内のみで動作し、利用者の個人情報や位置情報を外部サーバーへ送信することはありません。</li>
+        </ul>
+      </section>
+
+      <section class="about-section">
+        <h3>制作クレジット</h3>
+        <dl class="credit-list">
+          <dt>運営団体</dt>
+          <dd>######</dd>
+          <dt>企画・開発リーダー</dt>
+          <dd>######</dd>
+          <dt>3Dモデリング担当</dt>
+          <dd>######</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+
+  <!-- 折りたたみ設定・開発用パネル（?debug=1 指定時のみ表示） -->
+  <details id="dev-panel" hidden>
     <summary>表示設定 / 開発ツール</summary>
     <div class="dev-body">
       <label class="toggle-row">
@@ -1714,4 +1934,5 @@
 
   <script type="module" src="./js/main.js"></script>
 </body>
+
 </html>
