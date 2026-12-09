@@ -3,7 +3,7 @@
   "floor": {
     "id": "1F",
     "name": "1階",
-    "defaultClipOffset": 1.5
+    "defaultClipHeight": 6.0
   },
   "destinations": [
     {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MapControls } from 'three/addons/controls/MapControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   CSS2DRenderer,
@@ -15,6 +15,7 @@ import { RouteEditor } from './editor.js';
 import { THEMES, DEFAULT_THEME_ID } from './themes.js';
 import { createDestinationSearcher } from './search.js';
 import { getDestinationIconSpec } from './icons.js';
+import { createGuideTour } from './tour.js';
 
 // DOM要素（ナビ・検索・施設詳細・ルート検索）
 const container = document.getElementById('canvas-container');
@@ -54,11 +55,20 @@ const pinConfirmFromBtn = document.getElementById('pin-confirm-from-btn');
 const pinConfirmToBtn = document.getElementById('pin-confirm-to-btn');
 const pinConfirmCancelBtn = document.getElementById('pin-confirm-cancel-btn');
 
-// DOM要素（ユーティリティ・About・開発パネル）
+// DOM要素（ユーティリティ・マップ操作ボタン・About・開発パネル）
 const resetViewBtn = document.getElementById('reset-view-btn');
+const mapControlsEl = document.getElementById('map-controls');
+const mapZoomInBtn = document.getElementById('map-zoom-in-btn');
+const mapZoomOutBtn = document.getElementById('map-zoom-out-btn');
+const mapTiltBtn = document.getElementById('map-tilt-btn');
+const mapRotateBtn = document.getElementById('map-rotate-btn');
 const aboutBtn = document.getElementById('about-btn');
 const aboutModal = document.getElementById('about-modal');
 const aboutCloseBtn = document.getElementById('about-close-btn');
+const aboutOpenGuideBtn = document.getElementById('about-open-guide-btn');
+const creditOrganizationEl = document.getElementById('credit-organization');
+const creditLeaderEl = document.getElementById('credit-leader');
+const creditModelersEl = document.getElementById('credit-modelers');
 const devPanel = document.getElementById('dev-panel');
 const clipToggle = document.getElementById('clip-toggle');
 const clipSlider = document.getElementById('clip-slider');
@@ -109,7 +119,7 @@ const state = {
   buildingMaxDim: 40,
   estimatedFloorY: 3.1,
   avgWaypointY: 3.2,
-  defaultClipHeight: 4.6,
+  defaultClipHeight: 6.0,
   arrowTexture: null,
   startBeacon: null,
   goalBeacon: null,
@@ -126,6 +136,7 @@ const state = {
   searcher: null,
   pinnedSearchIds: new Set(),
   cameraTransition: null,
+  panBounds: null,
 };
 
 let toastTimer = null;
@@ -170,15 +181,34 @@ labelRenderer.setSize(window.innerWidth, window.innerHeight);
 labelRenderer.domElement.id = 'label-layer';
 container.appendChild(labelRenderer.domElement);
 
-// 2. OrbitControls
-const controls = new OrbitControls(camera, renderer.domElement);
+// 2. MapControls（Googleマップ風：左ドラッグ/1本指で地図移動、右ドラッグ/2本指で回転・拡大縮小）
+const controls = new MapControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enableRotate = true;
 controls.enableZoom = true;
 controls.enablePan = true;
 controls.screenSpacePanning = false;
-controls.maxPolarAngle = Math.PI * 0.49;
+controls.minPolarAngle = 0.02;
+controls.maxPolarAngle = THREE.MathUtils.degToRad(62);
+controls.minDistance = 12;
+controls.maxDistance = 180;
+
+function applyOverviewControlsMapping() {
+  controls.enableRotate = true;
+  controls.screenSpacePanning = false;
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.PAN,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.ROTATE,
+  };
+  controls.touches = {
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_ROTATE,
+  };
+}
+
+applyOverviewControlsMapping();
 
 function isTouchOrMobile() {
   return (
@@ -191,12 +221,12 @@ function isTouchOrMobile() {
  */
 function applyResponsiveControlsSensitivity() {
   if (isTouchOrMobile()) {
-    controls.rotateSpeed = 0.45;
-    controls.panSpeed = 0.58;
-    controls.zoomSpeed = 0.65;
+    controls.rotateSpeed = 0.52;
+    controls.panSpeed = 0.85;
+    controls.zoomSpeed = 0.72;
   } else {
-    controls.rotateSpeed = 0.85;
-    controls.panSpeed = 0.9;
+    controls.rotateSpeed = 0.75;
+    controls.panSpeed = 1.0;
     controls.zoomSpeed = 0.95;
   }
 }
@@ -352,6 +382,18 @@ function getOverviewFraming() {
     focusZ
   );
 
+  // 画面比率に合わせて初期カメラ距離を引く（PCは少し広めに、縦長スマホはさらに引いて全体を見渡せる画角にする）
+  const offset = position.clone().sub(target);
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect < 0.85) {
+    const pullback = THREE.MathUtils.clamp(1.15 / aspect, 1.55, 2.1);
+    target.x += size.x * 0.016;
+    position.copy(target).addScaledVector(offset, pullback);
+  } else {
+    const desktopPullback = 1.28;
+    position.copy(target).addScaledVector(offset, desktopPullback);
+  }
+
   return { position, target };
 }
 
@@ -385,17 +427,7 @@ function enterTopDownCamera() {
 }
 
 function exitTopDownCamera() {
-  controls.enableRotate = true;
-  controls.screenSpacePanning = false;
-  controls.mouseButtons = {
-    LEFT: THREE.MOUSE.ROTATE,
-    MIDDLE: THREE.MOUSE.DOLLY,
-    RIGHT: THREE.MOUSE.PAN,
-  };
-  controls.touches = {
-    ONE: THREE.TOUCH.ROTATE,
-    TWO: THREE.TOUCH.DOLLY_PAN,
-  };
+  applyOverviewControlsMapping();
 
   if (state.savedPreEditorCamera) {
     camera.position.copy(state.savedPreEditorCamera.position);
@@ -459,6 +491,7 @@ function setViewMode(mode) {
     modeEyeBtn.setAttribute('aria-pressed', 'true');
     railControlsEl.hidden = false;
     resetViewBtn.hidden = true;
+    if (mapControlsEl) mapControlsEl.hidden = true;
     renderer.domElement.style.cursor = 'grab';
     updateLabelOcclusion(true);
     return;
@@ -497,6 +530,7 @@ function setViewMode(mode) {
   modeOverviewBtn.setAttribute('aria-pressed', 'true');
   railControlsEl.hidden = true;
   resetViewBtn.hidden = false;
+  if (mapControlsEl) mapControlsEl.hidden = false;
   updateLabelOcclusion(true);
 }
 
@@ -517,6 +551,9 @@ function setEditorEnabled(enabled) {
   } else {
     exitTopDownCamera();
   }
+
+  if (mapTiltBtn) mapTiltBtn.disabled = enabled;
+  if (mapRotateBtn) mapRotateBtn.disabled = enabled;
 
   routeEditor.setEnabled(enabled);
 }
@@ -1757,7 +1794,146 @@ navReopenBtn.addEventListener('click', () => {
   navReopenBtn.hidden = true;
 });
 
-// --- ユーティリティ・Aboutモーダル・モード切替・開発パネルイベント ---
+// --- ユーティリティ・マップ操作補助ボタン・Aboutモーダル・モード切替・開発パネルイベント ---
+const _tempOffset = new THREE.Vector3();
+const _tempSpherical = new THREE.Spherical();
+let lastTiltBtnLabel = '';
+
+/**
+ * 全体マップでの移動範囲を建物周辺に制限する（迷子防止ガード）
+ */
+function clampOverviewTarget() {
+  if (!state.panBounds || routeEditor.enabled) return;
+  const { minX, maxX, minZ, maxZ } = state.panBounds;
+  const tx = THREE.MathUtils.clamp(controls.target.x, minX, maxX);
+  const ty = state.estimatedFloorY;
+  const tz = THREE.MathUtils.clamp(controls.target.z, minZ, maxZ);
+  const dx = tx - controls.target.x;
+  const dy = ty - controls.target.y;
+  const dz = tz - controls.target.z;
+  if (Math.abs(dx) > 1e-5 || Math.abs(dy) > 1e-5 || Math.abs(dz) > 1e-5) {
+    controls.target.set(tx, ty, tz);
+    camera.position.x += dx;
+    camera.position.y += dy;
+    camera.position.z += dz;
+  }
+}
+
+/**
+ * 現在のカメラ位置（または進行中の球面アニメーション終点）から球面座標を取得する
+ */
+function getCurrentOrPlannedSpherical() {
+  if (state.cameraTransition?.type === 'spherical') {
+    const tr = state.cameraTransition;
+    return {
+      radius: tr.endRadius,
+      phi: tr.endPhi,
+      theta: tr.endTheta,
+    };
+  }
+  _tempOffset.subVectors(camera.position, controls.target);
+  _tempSpherical.setFromVector3(_tempOffset);
+  return {
+    radius: _tempSpherical.radius,
+    phi: _tempSpherical.phi,
+    theta: _tempSpherical.theta,
+  };
+}
+
+function startSphericalTransition({ endRadius, endPhi, endTheta, duration = 0.3 }) {
+  _tempOffset.subVectors(camera.position, controls.target);
+  _tempSpherical.setFromVector3(_tempOffset);
+
+  const clampedRadius = THREE.MathUtils.clamp(
+    endRadius,
+    controls.minDistance,
+    controls.maxDistance
+  );
+  const clampedPhi = THREE.MathUtils.clamp(
+    endPhi,
+    controls.minPolarAngle,
+    controls.maxPolarAngle
+  );
+
+  state.cameraTransition = {
+    type: 'spherical',
+    target: controls.target.clone(),
+    startRadius: _tempSpherical.radius,
+    endRadius: clampedRadius,
+    startPhi: _tempSpherical.phi,
+    endPhi: clampedPhi,
+    startTheta: _tempSpherical.theta,
+    endTheta,
+    elapsed: 0,
+    duration,
+  };
+}
+
+function syncTiltButtonLabel() {
+  if (!mapTiltBtn || state.viewMode === 'eye') return;
+  _tempOffset.subVectors(camera.position, controls.target);
+  const r = _tempOffset.length();
+  if (r < 1e-4) return;
+  const phi = Math.acos(THREE.MathUtils.clamp(_tempOffset.y / r, -1, 1));
+  const nextLabel = phi < THREE.MathUtils.degToRad(15) ? '3D' : '2D';
+  if (nextLabel !== lastTiltBtnLabel) {
+    lastTiltBtnLabel = nextLabel;
+    mapTiltBtn.textContent = nextLabel;
+    mapTiltBtn.setAttribute(
+      'aria-label',
+      nextLabel === '3D' ? '斜め（3D）視点に切り替え' : '真上（2D）視点に切り替え'
+    );
+  }
+}
+
+mapZoomInBtn?.addEventListener('click', () => {
+  if (state.viewMode !== 'overview') return;
+  const cur = getCurrentOrPlannedSpherical();
+  startSphericalTransition({
+    endRadius: cur.radius * 0.78,
+    endPhi: cur.phi,
+    endTheta: cur.theta,
+    duration: 0.25,
+  });
+});
+
+mapZoomOutBtn?.addEventListener('click', () => {
+  if (state.viewMode !== 'overview') return;
+  const cur = getCurrentOrPlannedSpherical();
+  startSphericalTransition({
+    endRadius: cur.radius * 1.28,
+    endPhi: cur.phi,
+    endTheta: cur.theta,
+    duration: 0.25,
+  });
+});
+
+mapTiltBtn?.addEventListener('click', () => {
+  if (state.viewMode !== 'overview' || routeEditor.enabled) return;
+  const cur = getCurrentOrPlannedSpherical();
+  const isTopDown = cur.phi < THREE.MathUtils.degToRad(15);
+  const nextPhi = isTopDown
+    ? THREE.MathUtils.degToRad(46)
+    : THREE.MathUtils.degToRad(3);
+  startSphericalTransition({
+    endRadius: cur.radius,
+    endPhi: nextPhi,
+    endTheta: cur.theta,
+    duration: 0.36,
+  });
+});
+
+mapRotateBtn?.addEventListener('click', () => {
+  if (state.viewMode !== 'overview' || routeEditor.enabled) return;
+  const cur = getCurrentOrPlannedSpherical();
+  startSphericalTransition({
+    endRadius: cur.radius,
+    endPhi: cur.phi,
+    endTheta: cur.theta + Math.PI / 2,
+    duration: 0.34,
+  });
+});
+
 resetViewBtn.addEventListener('click', () => {
   if (routeEditor.enabled) {
     const { buildingMin: min, buildingCenter: center, buildingSize: size, estimatedFloorY } = state;
@@ -1801,6 +1977,32 @@ const isDebugMode =
   bootParams.get('debug') !== 'false';
 if (devPanel) {
   devPanel.hidden = !isDebugMode;
+}
+
+// 初回アクセス向け使い方ガイド（ⓘ内からいつでも再表示可能）
+const guideTour = createGuideTour({
+  onBeforeStart: () => {
+    closeAboutModal();
+    if (state.viewMode === 'eye') {
+      setViewMode('overview');
+    }
+    navColumn.hidden = false;
+    navReopenBtn.hidden = true;
+    if (state.cardMode !== 'search') {
+      setCardMode('search');
+    }
+  },
+});
+
+aboutOpenGuideBtn.addEventListener('click', () => {
+  guideTour.start();
+});
+
+// 初回アクセス時のみ自動表示（?debug=1 でも同様に反映・URL指定ルート起動時は邪魔しない）
+if (!bootParams.has('from') && !bootParams.has('to')) {
+  requestAnimationFrame(() => {
+    guideTour.startIfFirstVisit();
+  });
 }
 
 modeOverviewBtn.addEventListener('click', () => setViewMode('overview'));
@@ -1950,6 +2152,39 @@ window.addEventListener('resize', () => {
   labelRenderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// 制作クレジットを credits.json から読み込み反映する
+async function loadCredits() {
+  try {
+    const res = await fetch('./credits.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (creditOrganizationEl) {
+      creditOrganizationEl.textContent = data.organization || '-';
+    }
+    if (creditLeaderEl) {
+      creditLeaderEl.textContent = data.leader || '-';
+    }
+    if (creditModelersEl) {
+      creditModelersEl.innerHTML = '';
+      const members = Array.isArray(data.modelers) ? data.modelers : [];
+      for (const name of members) {
+        if (!name) continue;
+        const span = document.createElement('span');
+        span.textContent = name;
+        creditModelersEl.appendChild(span);
+      }
+      if (creditModelersEl.children.length === 0) {
+        creditModelersEl.textContent = '-';
+      }
+    }
+  } catch (err) {
+    console.warn('credits.json の読み込みに失敗しました:', err);
+  }
+}
+
+loadCredits();
+
 // 16. 初期化（map_data.json と GLB の読み込み）
 async function init() {
   try {
@@ -1987,6 +2222,17 @@ function onModelLoaded(gltf) {
   box.getSize(state.buildingSize);
   state.buildingMaxDim =
     Math.max(state.buildingSize.x, state.buildingSize.y, state.buildingSize.z) || 10;
+
+  // 迷子防止ガード：パン移動範囲とズーム距離上限・下限を建物サイズに合わせて設定
+  const panPad = 8;
+  state.panBounds = {
+    minX: box.min.x - panPad,
+    maxX: box.max.x + panPad,
+    minZ: box.min.z - panPad,
+    maxZ: box.max.z + panPad,
+  };
+  controls.minDistance = 12;
+  controls.maxDistance = Math.max(130, state.buildingMaxDim * 1.15);
 
   const destNodes = [];
   const wpNodes = [];
@@ -2040,14 +2286,18 @@ function onModelLoaded(gltf) {
 
   resetCameraView();
 
-  const clipOffset = state.mapData.floor?.defaultClipOffset ?? 1.5;
   const minY = box.min.y;
   const maxY = box.max.y;
   const margin = Math.max(0.2, state.buildingSize.y * 0.05);
+  const configuredClipHeight = state.mapData.floor?.defaultClipHeight;
+  const targetClipHeight =
+    typeof configuredClipHeight === 'number'
+      ? configuredClipHeight
+      : state.estimatedFloorY + (state.mapData.floor?.defaultClipOffset ?? 2.9);
 
   state.defaultClipHeight = Math.min(
     maxY + margin,
-    Math.max(minY, state.estimatedFloorY + clipOffset)
+    Math.max(minY, targetClipHeight)
   );
 
   clipSlider.min = (minY - margin).toFixed(2);
@@ -2116,13 +2366,27 @@ function animate() {
       tr.elapsed += Math.min(delta, 0.05);
       const t = Math.min(1, tr.elapsed / tr.duration);
       const ease = 1 - Math.pow(1 - t, 3);
-      camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
-      controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+      if (tr.type === 'spherical') {
+        const radius = THREE.MathUtils.lerp(tr.startRadius, tr.endRadius, ease);
+        const phi = THREE.MathUtils.lerp(tr.startPhi, tr.endPhi, ease);
+        const theta = THREE.MathUtils.lerp(tr.startTheta, tr.endTheta, ease);
+        _tempSpherical.set(radius, phi, theta);
+        _tempOffset.setFromSpherical(_tempSpherical);
+        controls.target.copy(tr.target);
+        camera.position.copy(tr.target).add(_tempOffset);
+      } else {
+        camera.position.lerpVectors(tr.startPos, tr.endPos, ease);
+        controls.target.lerpVectors(tr.startTarget, tr.endTarget, ease);
+      }
       if (t >= 1) {
         state.cameraTransition = null;
       }
     }
     controls.update();
+    if (!state.cameraTransition) {
+      clampOverviewTarget();
+    }
+    syncTiltButtonLabel();
   }
 
   occlusionElapsed += delta;

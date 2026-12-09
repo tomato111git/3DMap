@@ -790,36 +790,125 @@
       flex-shrink: 0;
     }
 
-    /* 画面左下：透明背景の小さなユーティリティボタン */
-    #utility-bar {
+    /* 画面右下：マップ操作補助ボタン（＋ / − / 2D・3D / 90度回転 ＋ 視点リセット） */
+    #map-controls {
       position: absolute;
       bottom: 78px;
-      left: 12px;
+      right: 12px;
       display: flex;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
       z-index: 22;
+      user-select: none;
     }
 
-    .util-btn {
+    #map-controls[hidden] {
+      display: none;
+    }
+
+    .map-ctrl-stack {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: var(--panel-shadow);
+      overflow: hidden;
+    }
+
+    .map-ctrl-btn {
       appearance: none;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-bottom: 1px solid var(--divider);
       background: transparent;
-      border: 1px solid var(--util-border);
-      color: var(--util-text);
-      border-radius: 6px;
-      padding: 4px 8px;
+      color: var(--text-main);
+      padding: 0;
       font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      transition: background-color 0.15s;
+      transition: background-color 0.14s, color 0.14s, opacity 0.14s;
     }
 
-    .util-btn:hover {
-      background-color: var(--util-hover-bg);
+    .map-ctrl-btn:last-child {
+      border-bottom: none;
     }
 
-    .util-btn[hidden] {
+    .map-ctrl-btn:hover:not(:disabled) {
+      background-color: var(--surface-subtle);
+      color: var(--accent);
+    }
+
+    .map-ctrl-btn:active:not(:disabled) {
+      background-color: var(--surface-hover);
+    }
+
+    .map-ctrl-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .map-ctrl-btn.is-text {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .map-ctrl-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .map-ctrl-btn svg.map-rotate-icon {
+      width: 28px;
+      height: 28px;
+    }
+
+    .map-reset-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: var(--panel-shadow);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s, color 0.14s;
+    }
+
+    .map-reset-btn:hover {
+      background-color: var(--surface-subtle);
+      color: var(--accent);
+    }
+
+    .map-reset-btn:active {
+      background-color: var(--surface-hover);
+    }
+
+    .map-reset-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .map-reset-btn[hidden] {
       display: none;
     }
 
@@ -1005,7 +1094,7 @@
     /* 折りたたみ式 設定・開発ツールパネル */
     #dev-panel {
       position: absolute;
-      bottom: 78px;
+      top: 56px;
       right: 12px;
       width: min(300px, calc(100vw - 24px));
       max-height: 55vh;
@@ -1210,22 +1299,23 @@
       color: var(--text-muted);
     }
 
-    /* トースト通知 */
+    /* トースト通知（下部モードボタンのすぐ上に白カードで表示） */
     #toast {
       position: absolute;
-      top: 50%;
+      bottom: 84px;
       left: 50%;
-      transform: translate(-50%, -50%);
-      max-width: calc(100vw - 40px);
-      background: var(--toast-bg);
-      border: 1px solid var(--toast-border);
-      color: var(--toast-text);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
       padding: 10px 16px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
       text-align: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
       z-index: 40;
       opacity: 0;
       transition: opacity 0.2s;
@@ -1547,6 +1637,251 @@
       margin: 0;
       color: #0f172a;
       font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .credit-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+    }
+
+    .about-section .about-guide-note {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #334155;
+    }
+
+    .about-guide-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-bg);
+      color: var(--accent-text);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(27, 54, 93, 0.24);
+      cursor: pointer;
+      transition: opacity 0.14s, transform 0.1s;
+    }
+
+    .about-guide-btn:hover {
+      opacity: 0.92;
+    }
+
+    .about-guide-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* 初回使い方ガイド（スポットライト＋吹き出し・白背景＋文字色統一） */
+    #tour-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+    }
+
+    #tour-overlay[hidden] {
+      display: none;
+    }
+
+    #tour-backdrop {
+      position: fixed;
+      inset: 0;
+      background: transparent;
+    }
+
+    #tour-backdrop.is-dimmed {
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    #tour-spotlight {
+      position: fixed;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+      border: 2px solid #ffffff;
+      pointer-events: none;
+      transition: left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease, border-radius 0.2s ease;
+    }
+
+    #tour-spotlight[hidden] {
+      display: none;
+    }
+
+    #tour-popover {
+      position: fixed;
+      width: min(310px, calc(100vw - 24px));
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--panel-radius);
+      padding: 14px 16px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.26);
+    }
+
+    #tour-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--panel-bg);
+      transform: translateX(-50%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    #tour-arrow.is-top {
+      top: -7px;
+      border-left: 1px solid var(--panel-border);
+      border-top: 1px solid var(--panel-border);
+    }
+
+    #tour-arrow.is-bottom {
+      bottom: -7px;
+      border-right: 1px solid var(--panel-border);
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    #tour-arrow[hidden] {
+      display: none;
+    }
+
+    .tour-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tour-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #tour-step-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    #tour-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    #tour-close-btn {
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #tour-close-btn:hover {
+      background: var(--surface-subtle);
+    }
+
+    #tour-close-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    #tour-emphasis {
+      margin: 10px 0 10px 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #b91c1c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tour-warn-icon {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    #tour-emphasis[hidden] {
+      display: none;
+    }
+
+    #tour-body {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    .tour-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tour-nav-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .tour-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tour-btn:hover {
+      background: var(--surface-subtle);
+    }
+
+    .tour-btn.text-only {
+      border: none;
+      padding: 6px 4px;
+    }
+
+    .tour-btn.primary {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--accent-text);
+      padding: 6px 16px;
+    }
+
+    .tour-btn.primary:hover {
+      opacity: 0.92;
+      background: var(--primary-bg);
+    }
+
+    .tour-btn[hidden] {
+      display: none;
     }
 
     #dev-panel[hidden] {
@@ -1578,9 +1913,38 @@
         max-height: calc(100vh - 150px);
       }
 
-      #utility-bar {
+      #map-controls {
         bottom: 16px;
-        left: 16px;
+        right: 16px;
+      }
+      /* パソコン版では最終ステップ（歩きスマホ禁止のお願い）カードを大きく見やすく表示 */
+      #tour-popover.is-centered {
+        width: min(500px, calc(100vw - 48px));
+        padding: 24px 28px;
+      }
+      #tour-popover.is-centered #tour-step-count {
+        font-size: 14px;
+      }
+      #tour-popover.is-centered #tour-title {
+        font-size: 17px;
+      }
+      #tour-popover.is-centered #tour-emphasis {
+        font-size: 26px;
+        margin: 18px 0 16px 0;
+        gap: 8px;
+      }
+      #tour-popover.is-centered .tour-warn-icon {
+        width: 28px;
+        height: 28px;
+      }
+      #tour-popover.is-centered #tour-body {
+        font-size: 15px;
+        line-height: 1.75;
+        margin-bottom: 22px;
+      }
+      #tour-popover.is-centered .tour-btn {
+        font-size: 14px;
+        padding: 9px 20px;
       }
     }
   </style>
@@ -1775,9 +2139,31 @@
     </nav>
   </div>
 
-  <!-- 左下：透明背景の小さなユーティリティボタン -->
-  <div id="utility-bar" aria-label="表示ユーティリティ">
-    <button type="button" id="reset-view-btn" class="util-btn" title="視点を初期位置に戻す">視点リセット</button>
+  <!-- 右下：マップ操作補助ボタン（拡大・縮小・2D/3D切替・90度回転・視点リセット） -->
+  <div id="map-controls" role="group" aria-label="マップ操作ボタン">
+    <div class="map-ctrl-stack">
+      <button type="button" id="map-zoom-in-btn" class="map-ctrl-btn" aria-label="拡大" title="拡大">＋</button>
+      <button type="button" id="map-zoom-out-btn" class="map-ctrl-btn" aria-label="縮小" title="縮小">−</button>
+      <button type="button" id="map-tilt-btn" class="map-ctrl-btn is-text" aria-label="真上（2D）と斜め（3D）を切り替え" title="2D / 3D 切替">2D</button>
+      <button type="button" id="map-rotate-btn" class="map-ctrl-btn" aria-label="90度右回転" title="90°右回転">
+        <svg class="map-rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.6 18.4a8.5 8.5 0 1 1-.1-11.9L19 8" />
+          <path d="M19 3.5V8h-4.5" />
+          <text x="16.4" y="15.8" text-anchor="middle" font-size="8" font-weight="800"
+            font-family="-apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif"
+            fill="currentColor" stroke="none">90°</text>
+        </svg>
+      </button>
+    </div>
+    <button type="button" id="reset-view-btn" class="map-reset-btn" title="視点を初期位置に戻す">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+        stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span>視点リセット</span>
+    </button>
   </div>
 
   <!-- 右上：半透明の小さな「ⓘ」インフォメーションボタン -->
@@ -1790,7 +2176,8 @@
     </svg>
   </button>
 
-  <!-- 「このアプリについて」ポップアップ（モーダル） -->
+  <!-- 「このアプリについて」ポップアップ（モーダル）
+       ※ 文言・制作クレジットの編集はここから下の #about-modal 内を書き換えてください -->
   <div id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" hidden>
     <div class="about-dialog">
       <div class="about-header">
@@ -1803,6 +2190,13 @@
         </button>
       </div>
 
+      <!-- 使い方ガイド再表示ボタン（一番上に目立つブルーで配置） -->
+      <section class="about-section">
+        <h3>使い方ガイド</h3>
+        <p class="about-guide-note">使い方をもう一度確認したい場合は、下のボタンを押してください。</p>
+        <button type="button" id="about-open-guide-btn" class="about-guide-btn">使い方ガイドをもう一度見る</button>
+      </section>
+
       <section class="about-section">
         <h3>アプリ概要</h3>
         <p>
@@ -1814,7 +2208,7 @@
         <h3>利用上の注意（免責事項）</h3>
         <ul class="about-list">
           <li>本アプリは院内移動の補助を目的とした案内ツールです。改修工事や設備・診療科の移動等により、実際の現況と異なる場合があります。</li>
-          <li>歩きながらの画面操作は周囲との接触や転倒の原因となり危険ですので、必ず安全な場所で立ち止まってご確認ください。</li>
+          <li>院内での歩きスマホは周囲との接触や転倒につながり大変危険です。事前にルートを把握するか、必ず安全な場所で立ち止まって画面をご確認ください。</li>
           <li>緊急時や道に迷われた場合は、現地の案内表示またはお近くの病院スタッフの指示を優先してください。</li>
           <li>本アプリはブラウザ内のみで動作し、利用者の個人情報や位置情報を外部サーバーへ送信することはありません。</li>
         </ul>
@@ -1822,15 +2216,44 @@
 
       <section class="about-section">
         <h3>制作クレジット</h3>
-        <dl class="credit-list">
+        <dl id="credit-list" class="credit-list">
           <dt>運営団体</dt>
-          <dd>######</dd>
+          <dd id="credit-organization">読み込み中...</dd>
           <dt>企画・開発リーダー</dt>
-          <dd>######</dd>
+          <dd id="credit-leader">読み込み中...</dd>
           <dt>3Dモデリング担当</dt>
-          <dd>######</dd>
+          <dd id="credit-modelers" class="credit-members"></dd>
         </dl>
       </section>
+    </div>
+  </div>
+
+  <!-- 初回アクセス向け 使い方ガイド（スポットライト＋吹き出し） -->
+  <div id="tour-overlay" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
+    <div id="tour-backdrop"></div>
+    <div id="tour-spotlight" aria-hidden="true"></div>
+    <div id="tour-popover">
+      <div id="tour-arrow" aria-hidden="true"></div>
+      <div class="tour-header">
+        <div class="tour-header-left">
+          <span id="tour-step-count">1 / 6</span>
+          <h2 id="tour-title"></h2>
+        </div>
+        <button type="button" id="tour-close-btn" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <p id="tour-emphasis" hidden></p>
+      <p id="tour-body"></p>
+      <div class="tour-footer">
+        <button type="button" id="tour-skip-btn" class="tour-btn text-only">スキップ</button>
+        <div class="tour-nav-btns">
+          <button type="button" id="tour-prev-btn" class="tour-btn" hidden>戻る</button>
+          <button type="button" id="tour-next-btn" class="tour-btn primary">次へ</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1848,9 +2271,9 @@
           <label for="clip-slider">断面高さ</label>
           <span id="clip-value" class="control-value">--</span>
         </div>
-        <input type="range" id="clip-slider" min="0" max="10" step="0.05" value="4.6" disabled />
+        <input type="range" id="clip-slider" min="0" max="10" step="0.05" value="6.0" disabled />
         <div class="inline-actions">
-          <button type="button" id="clip-reset-btn" class="small-btn">標準高さ（床+1.5m）に戻す</button>
+          <button type="button" id="clip-reset-btn" class="small-btn">標準高さ（6.0m）に戻す</button>
         </div>
       </div>
 
